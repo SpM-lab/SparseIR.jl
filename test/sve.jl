@@ -76,7 +76,7 @@ end
         @test SparseIR.choose_accuracy(1e-20, nothing) ==
               (1.0e-20, SparseIR.Float64x2, :default)
         @test_logs (:warn,
-            """Basis cutoff is 1.0e-20, which is below √ε with ε = 4.9303806576313238e-32.
+            """Basis cutoff is 1.0e-20, which is below √ε with ε = 4.930380657631324e-32.
 Expect singular values and basis functions for large l to have lower precision
 than the cutoff.""") SparseIR.choose_accuracy(1e-20, nothing)
 

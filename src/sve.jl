@@ -314,7 +314,7 @@ function choose_accuracy(ε, ::Nothing)
         return ε, Float64, :default
     else
         if ε < SQRT_EPS_TMAX
-            @warn """Basis cutoff is $ε, which is below √ε with ε = $(eps(T_MAX)).
+            @warn """Basis cutoff is $ε, which is below √ε with ε = $(Float64(eps(T_MAX))).
             Expect singular values and basis functions for large l to have lower precision
             than the cutoff."""
         end
