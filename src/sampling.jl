@@ -23,6 +23,7 @@ few percent). `factorize` controls whether the SVD decomposition is computed.
 """
 function TauSampling(basis::AbstractBasis;
         sampling_points=default_tau_sampling_points(basis), factorize=true)
+    sampling_points = collect(sampling_points)  # own copy, not the caller's array
     matrix = eval_matrix(TauSampling, basis, sampling_points)
     matrix_svd = factorize ? svd(matrix) : nothing
     sampling = TauSampling(sampling_points, matrix, matrix_svd, basis)
@@ -74,12 +75,8 @@ space. `factorize` controls whether the SVD decomposition is computed.
 function MatsubaraSampling(basis::AbstractBasis; positive_only=false,
         sampling_points=default_matsubara_sampling_points(basis;
             positive_only), factorize=true)
-    sampling_points = if sampling_points isa AbstractRange
-        collect(sampling_points)
-    else
-        sampling_points
-    end
-    issorted(sampling_points) || sort!(sampling_points)
+    # Own sorted copy: never reorder the caller's array, nor share it
+    sampling_points = sort!(collect(sampling_points))
     if positive_only
         Int(first(sampling_points)) ≥ 0 || error("invalid negative sampling frequencies")
     end
