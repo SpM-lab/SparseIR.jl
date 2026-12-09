@@ -96,3 +96,18 @@ end
         @test sum(basis.u(τ) .* basis.s .* basis.v(ω)) ≈ ω * exp(-τ * ω) / (1 - exp(-β * ω)) rtol=1e-8
     end
 end
+
+@testitem "default sampling points at small Λ" begin
+    using LinearAlgebra
+    # Few SVE segments for Λ ≲ 1.5: the root search must still find all L points
+    for Λ in (0.1, 0.5, 1.0, 1.5), ε in (nothing, 1e-6, 1e-10), stat in (Fermionic(), Bosonic())
+        basis = FiniteTempBasis(stat, 1.0, Λ, ε)
+        L = length(basis)
+        @test length(SparseIR.default_tau_sampling_points(basis)) == L
+        @test length(SparseIR.default_omega_sampling_points(basis)) == L
+        smpl = TauSampling(basis)
+        @test cond(smpl) < 10
+        gl = basis.s .* (-1) .^ (0:(L - 1))
+        @test fit(smpl, evaluate(smpl, gl)) ≈ gl rtol=1e-10
+    end
+end

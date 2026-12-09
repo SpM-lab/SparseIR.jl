@@ -168,6 +168,18 @@ function finite_temp_bases(β::Real, ωmax::Real, ε=nothing;
     return basis_f, basis_b
 end
 
+# `roots` looks for sign changes on a grid of two points per segment, which misses
+# roots when there are few segments (Λ ≲ 1.5): refine the grid until it finds n.
+function roots_at_least(poly, n)
+    x₀ = roots(poly)
+    α = 4
+    while length(x₀) < n && α ≤ 64
+        x₀ = roots(poly; alpha=Val(α))
+        α *= 2
+    end
+    return x₀
+end
+
 function default_sampling_points(u::PiecewiseLegendrePolyVector, L::Integer)
     (xmin(u), xmax(u)) == (-1, 1) || error("Expecting unscaled functions here.")
 
@@ -176,14 +188,14 @@ function default_sampling_points(u::PiecewiseLegendrePolyVector, L::Integer)
     # polynomial. We empirically find that these stay good sampling points
     # for our kernels (probably because the kernels are totally positive).
     if L < length(u)
-        x₀ = roots(u[L + 1])
+        x₀ = roots_at_least(u[L + 1], L)
     else
         # If we do not have enough polynomials in the basis, we approximate the
         # roots of the L'th polynomial by the extrema of the last basis
         # function, which is sensible due to the strong interleaving property
         # of these functions' roots.
         poly = last(u)
-        maxima = roots(deriv(poly))
+        maxima = roots_at_least(deriv(poly), L - 2)
 
         # Putting the sampling points right at [0, β], which would be the
         # local extrema, is slightly worse conditioned than putting it in the
