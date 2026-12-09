@@ -89,8 +89,9 @@ function FiniteTempBasis(statistics::Statistics, β::Real, ωmax::Real, ε=nothi
 
     # The singular values are scaled to match the change of variables, with
     # the additional complexity that the kernel may have an additional
-    # power of w.
-    s = (sqrt(β / 2 * ωmax) * ωmax^(-ypower(kernel))) .* s_
+    # power of w: the reduced kernel is K(τ, ω) / ωmax^ypower (e.g. for
+    # RegularizedBoseKernel, K(τ, ω) = ω e^{-τω} / (1 - e^{-βω})).
+    s = (sqrt(β / 2 * ωmax) * ωmax^ypower(kernel)) .* s_
 
     # HACK: as we don't yet support Fourier transforms on anything but the
     # unit interval, we need to scale the underlying data.

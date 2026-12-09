@@ -81,3 +81,18 @@ end
     kernel = RegularizedBoseKernel(Λ)
     SparseIR.SVEResult(kernel; ε=1e-10)
 end
+
+@testitem "RegularizedBoseKernel basis scale at ωmax ≠ 1" begin
+    # The basis expands K(τ, ω) = ω e^{-τω} / (1 - e^{-βω}), so a single bosonic pole
+    # at ωp, G(τ) = -K(τ, ωp)/ωp, has G_l = -S_l V_l(ωp)/ωp and Ĝ(iν) = 1/(iν - ωp).
+    for (β, ωmax) in ((10.0, 1.0), (10.0, 2.0), (5.0, 4.0))
+        basis = FiniteTempBasis(Bosonic(), β, ωmax, 1e-10; kernel=RegularizedBoseKernel(β * ωmax))
+        ωp = 0.3ωmax
+        gl = -basis.s .* basis.v(ωp) ./ ωp
+        for n in BosonicFreq.([0, 2, 10, 40])
+            @test sum(gl .* basis.uhat(n)) ≈ 1 / (SparseIR.valueim(n, β) - ωp) rtol=1e-8
+        end
+        τ, ω = 0.3β, -0.5ωmax
+        @test sum(basis.u(τ) .* basis.s .* basis.v(ω)) ≈ ω * exp(-τ * ω) / (1 - exp(-β * ω)) rtol=1e-8
+    end
+end
