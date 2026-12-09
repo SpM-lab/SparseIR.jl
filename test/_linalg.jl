@@ -166,3 +166,27 @@ end
         end
     end
 end
+
+@testitem "tsvd_aca" begin
+    using LinearAlgebra
+    for T in (Float64, SparseIR.Float64x2)
+        # smooth kernel matrix with rapidly decaying singular values
+        x, y = range(-1, 1; length=60), range(-1, 1; length=80)
+        entry(i, j) = T(exp(-3 * (1 + x[i]) * y[j]) / (1 + exp(-6 * y[j])))
+        A = [entry(i, j) for i in eachindex(x), j in eachindex(y)]
+        rtol = 2eps(T)
+        U, s, V = SparseIR._LinAlg.tsvd_aca(entry, T, length(x), length(y); rtol)
+        dense = SparseIR._LinAlg.tsvd(A; rtol)
+        n = count(≥(sqrt(eps(T)) * first(s)), s)
+        @test s[1:n] ≈ dense.S[1:n] rtol=10eps(T)
+        @test norm(U * Diagonal(s) * V' - A) ≤ 100eps(T) * norm(A)
+        @test U' * U ≈ I atol=1000eps(T)  # Householder: ~m·eps(T) in Frobenius norm
+        @test V' * V ≈ I atol=1000eps(T)
+        @test issorted(s; rev=true)
+    end
+
+    # full rank: ACA cannot stop early and the result comes from the dense tsvd
+    U, s, V = SparseIR._LinAlg.tsvd_aca((i, j) -> Float64(i == j), Float64, 5, 5; rtol=2eps())
+    @test s ≈ ones(5)
+    @test U * Diagonal(s) * V' ≈ I
+end

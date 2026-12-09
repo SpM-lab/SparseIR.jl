@@ -24,7 +24,7 @@ include("_multifloat_funcs.jl")
 include("_linalg.jl")
 include("_roots.jl")
 include("_specfuncs.jl")
-using ._LinAlg: tsvd
+using ._LinAlg: tsvd, tsvd_aca
 
 include("freq.jl")
 include("abstract.jl")

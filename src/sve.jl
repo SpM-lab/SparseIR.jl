@@ -167,7 +167,7 @@ function compute_sve(kernel, ε, ::Type{T}, svd_strat, ::Type{S}, cutoff, lmax,
         n_gauss) where {T,S}
     sve = S(kernel, ε, T; n_gauss)
 
-    svds = compute_svd.(matrices(sve); strategy=svd_strat)
+    svds = block_svds(sve; strategy=svd_strat)
     u_, s_, v_ = zip(svds...)
     cutoff_actual = something(cutoff, 2eps(T))
     u, s, v = truncate(u_, s_, v_; rtol=cutoff_actual, lmax)
@@ -197,6 +197,29 @@ function matrices(sve::SamplingSVE)
     return (result,)
 end
 matrices(sve::CentrosymmSVE) = (only(matrices(sve.even)), only(matrices(sve.odd)))
+
+"""
+    block_svds(sve::AbstractSVE; strategy)
+
+Truncated SVDs `(u, s, v)` of the matrices of the SVE.
+"""
+block_svds(sve::AbstractSVE; strategy) = compute_svd.(matrices(sve); strategy)
+function block_svds(sve::CentrosymmSVE; strategy)
+    (only(block_svds(sve.even; strategy)), only(block_svds(sve.odd; strategy)))
+end
+
+# In Float64x2, adaptive cross approximation evaluates only O(k) rows and columns
+# of the matrix, instead of forming it and taking its column-pivoted QR.
+function block_svds(sve::SamplingSVE{T_MAX}; strategy)
+    if strategy !== :default
+        @info "strategy is set but will not be used in the current implementation!"
+    end
+    gx, gy = sve.gauss_x, sve.gauss_y
+    sx, sy = sqrt.(gx.w), sqrt.(gy.w)
+    # the entries of `matrices(sve)`, in the same order of operations
+    entry(i, j) = sve.kernel(gx.x[i], gy.x[j], gx.x_forward[i], gx.x_backward[i]) * sx[i] * sy[j]
+    return (tsvd_aca(entry, T_MAX, length(gx.x), length(gy.x)),)
+end
 
 """
     postprocess(sve::AbstractSVE, u, s, v)
