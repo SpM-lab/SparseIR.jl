@@ -1,18 +1,38 @@
+# The DLR function of a pole ω is u(τ) = -K(τ, ω) for the kernel K the basis expands,
+# and its transform û(iν) = pole_weight(K, stat, β, ω) / (iν - ω).
+pole_weight(::LogisticKernel, ::Fermionic, β, ω) = one(ω)
+pole_weight(::LogisticKernel, ::Bosonic, β, ω) = tanh(β / 2 * ω)
+pole_weight(::RegularizedBoseKernel, ::Bosonic, β, ω) = ω
+function pole_weight(kernel::AbstractKernel, stat::Statistics, β, ω)
+    throw(ArgumentError("DLR is not implemented for $(typeof(kernel)) and $(typeof(stat))"))
+end
+
+# û(0) of a pole at ω = 0, where pole_weight / (iν - ω) is 0/0
+zero_pole_limit(::AbstractKernel, ::Fermionic, β) = NaN  # iν ≠ 0 for fermions
+zero_pole_limit(::LogisticKernel, ::Bosonic, β) = -β / 2
+zero_pole_limit(::RegularizedBoseKernel, ::Bosonic, β) = -1.0
+
 struct MatsubaraPoles{S<:Statistics}
     β::Float64
     poles::Vector{Float64}
-    function MatsubaraPoles{S}(β::Real, poles::Vector{<:Real}) where {S<:Statistics}
-        new{S}(β, poles)
+    weights::Vector{Float64}
+    zero_limit::Float64
+    function MatsubaraPoles{S}(β::Real, poles::Vector{<:Real},
+            kernel::AbstractKernel=LogisticKernel(β * maximum(abs, poles; init=0.0))
+    ) where {S<:Statistics}
+        weights = [pole_weight(kernel, S(), β, ω) for ω in poles]
+        new{S}(β, poles, weights, zero_pole_limit(kernel, S(), β))
     end
 end
 
-function MatsubaraPoles(stats::Statistics, β::Real, poles::Vector{<:Real})
-    MatsubaraPoles{typeof(stats)}(β, poles)
+function MatsubaraPoles(stats::Statistics, β::Real, poles::Vector{<:Real}, kernel...)
+    MatsubaraPoles{typeof(stats)}(β, poles, kernel...)
 end
 
-(mp::MatsubaraPoles{Fermionic})(n::FermionicFreq) = 1 ./ (valueim(n, mp.β) .- mp.poles)
-function (mp::MatsubaraPoles{Bosonic})(n::BosonicFreq)
-    tanh.(mp.β / 2 .* mp.poles) ./ (valueim(n, mp.β) .- mp.poles)
+function (mp::MatsubaraPoles{S})(n::MatsubaraFreq{S}) where {S}
+    iν = valueim(n, mp.β)
+    return [iszero(Int(n)) && iszero(ω) ? complex(mp.zero_limit) : w / (iν - ω)
+            for (w, ω) in zip(mp.weights, mp.poles)]
 end
 
 function (mp::MatsubaraPoles{S})(n::AbstractVector{MatsubaraFreq{S}}) where {S}
@@ -20,17 +40,21 @@ function (mp::MatsubaraPoles{S})(n::AbstractVector{MatsubaraFreq{S}}) where {S}
 end
 (mp::MatsubaraPoles)(n::AbstractVector{<:Integer}) = mp(MatsubaraFreq.(n))
 
-struct TauPoles{S<:Statistics}
+struct TauPoles{S<:Statistics,K<:AbstractKernel}
     β::Float64
     poles::Vector{Float64}
     ωmax::Float64
-    function TauPoles{S}(β::Real, poles::Vector{<:Real}) where {S<:Statistics}
-        new{S}(β, poles, maximum(abs, poles))
+    kernel::K  # the basis kernel, reduced to Λ = β ωmax with ωmax = max |poles|
+    function TauPoles{S}(β::Real, poles::Vector{<:Real},
+            kernel::AbstractKernel=LogisticKernel(0.0)) where {S<:Statistics}
+        ωmax = maximum(abs, poles)
+        reduced = typeof(kernel)(β * ωmax)
+        new{S,typeof(reduced)}(β, poles, ωmax, reduced)
     end
 end
 
-function TauPoles(stats::Statistics, β::Real, poles::Vector{<:Real})
-    TauPoles{typeof(stats)}(β, poles)
+function TauPoles(stats::Statistics, β::Real, poles::Vector{<:Real}, kernel...)
+    TauPoles{typeof(stats)}(β, poles, kernel...)
 end
 
 function (tp::TauPoles)(τ::Vector{<:Real})
@@ -41,9 +65,9 @@ function (tp::TauPoles)(τ::Vector{<:Real})
 
     x = reshape(2τ ./ tp.β .- 1, (1, :))
     y = tp.poles ./ tp.ωmax
-    Λ = tp.β * tp.ωmax
 
-    .-LogisticKernel(Λ).(x, y)
+    # the reduced kernel is K(τ, ω) / ωmax^ypower
+    .-(tp.ωmax^ypower(tp.kernel) .* tp.kernel.(x, y))
 end
 
 """
@@ -77,8 +101,8 @@ end
 
 function DiscreteLehmannRepresentation(b::AbstractBasis,
         poles=default_omega_sampling_points(b))
-    u = TauPoles(statistics(b), β(b), poles)
-    uhat = MatsubaraPoles(statistics(b), β(b), poles)
+    u = TauPoles(statistics(b), β(b), poles, kernel(b))
+    uhat = MatsubaraPoles(statistics(b), β(b), poles, kernel(b))
 
     # Fitting matrix from IR
     fitmat = -b.s .* b.v(poles)
