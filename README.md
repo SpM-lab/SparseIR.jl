@@ -30,6 +30,16 @@ value decomposition, a quadrature library for expansion coefficients and a Besse
 package for the Fourier transformed basis. All of these are automatically installed.
 (A formal list of dependencies can be found in `Project.toml`.)
 
+Precompiling SparseIR takes several seconds because it compiles the common workflows ahead
+of time, so that the first basis and sampling of each session are fast. If you prefer a
+faster installation and accept compiling on first use instead, turn this off in your
+environment (this needs the `Preferences` package there):
+```julia
+using Preferences
+set_preferences!(Base.UUID("4fe2279e-80f0-4adb-8463-ee114ff56b7d"),  # SparseIR
+    "precompile_workload" => false; force=true)
+```
+
 To manually install the current development version, you can use the following:
 ```
 julia -e 'import Pkg; Pkg.develop(url="https://github.com/SpM-lab/SparseIR.jl")'
