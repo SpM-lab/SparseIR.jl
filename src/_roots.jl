@@ -1,5 +1,8 @@
-function find_all(f::F, xgrid::AbstractVector{T}) where {F,T}
-    fx = map(Float64 ∘ f, xgrid)#::Vector{Float64}
+# The root finders below do not specialize on `f`: each call evaluates `f` at most a
+# few thousand times, so the dynamic dispatch is negligible, while specializing would
+# compile all of this again for every polynomial and closure type.
+function find_all(@nospecialize(f), xgrid::AbstractVector{T}) where {T}
+    fx = Float64[f(x) for x in xgrid]
     hit = iszero.(fx)
     x_hit = xgrid[hit]
 
@@ -18,12 +21,12 @@ function find_all(f::F, xgrid::AbstractVector{T}) where {F,T}
     else
         0
     end
-    x_bisect = bisect.(f, a, b, fa, ϵ_x)
+    x_bisect = [bisect(f, a[i], b[i], fa[i], ϵ_x) for i in eachindex(a, b, fa)]
 
     return sort!([x_hit; x_bisect])
 end
 
-function bisect(f, a, b, fa, ϵ_x)
+function bisect(@nospecialize(f), a, b, fa, ϵ_x)
     while true
         mid = midpoint(a, b)
         closeenough(a, mid, ϵ_x) && return mid
@@ -58,8 +61,8 @@ function refine_grid(grid::Vector{T}, ::Val{α}) where {T,α}
     return newgrid
 end
 
-function discrete_extrema(f::F, xgrid) where {F<:Function}
-    fx::Vector{Float64} = f.(xgrid)
+function discrete_extrema(@nospecialize(f::Function), xgrid)
+    fx = Float64[f(x) for x in xgrid]
     absfx = abs.(fx)
 
     # Forward differences: derivativesignchange[i] now means that the secant 
@@ -74,7 +77,8 @@ function discrete_extrema(f::F, xgrid) where {F<:Function}
     b = xgrid[derivativesignchange_b]
     absf_a = absfx[derivativesignchange_a]
     absf_b = absfx[derivativesignchange_b]
-    res = bisect_discr_extremum.(abs ∘ f, a, b, absf_a, absf_b)
+    res = [bisect_discr_extremum(f, a[i], b[i], absf_a[i], absf_b[i])
+           for i in eachindex(a, b, absf_a, absf_b)]
 
     # We consider the outer points to be extrema if there is a decrease
     # in magnitude or a sign change inwards
@@ -89,7 +93,7 @@ function discrete_extrema(f::F, xgrid) where {F<:Function}
     return sort!(res)
 end
 
-function bisect_discr_extremum(absf, a, b, absf_a, absf_b)
+function bisect_discr_extremum(@nospecialize(f), a, b, absf_a, absf_b)
     d = b - a
 
     d <= 1 && return ifelse(absf_a > absf_b, a, b)
@@ -97,15 +101,15 @@ function bisect_discr_extremum(absf, a, b, absf_a, absf_b)
 
     m = midpoint(a, b)
     n = m + 1
-    absf_m = absf(m)
-    absf_n = absf(n)
+    absf_m = abs(Float64(f(m)))
+    absf_n = abs(Float64(f(n)))
 
     a, b,
     absf_a, absf_b = ifelse(absf_m > absf_n,
         (a, n, absf_a, absf_n),
         (m, b, absf_m, absf_b))
 
-    return bisect_discr_extremum(absf, a, b, absf_a, absf_b)
+    return bisect_discr_extremum(f, a, b, absf_a, absf_b)
 end
 
 # This implementation of `midpoint` is performance-optimized but safe

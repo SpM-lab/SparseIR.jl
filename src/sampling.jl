@@ -222,7 +222,9 @@ Apply the operator `op` to the matrix `mat` and to the array `arr` along the dim
 function matop_along_dim!(buffer, mat, arr::AbstractArray{T,N}, dim, op) where {T,N}
     1 ≤ dim ≤ N || throw(DomainError(dim, "Dimension must be in [1, $N]"))
 
-    if dim == 1
+    # `N == 1` is known at compile time: for vectors the other branches are dead
+    # code and are not compiled.
+    if N == 1 || dim == 1
         matop!(buffer, mat, arr, op, 1)
     elseif dim != N
         # Move the target dim to the first position
@@ -246,7 +248,7 @@ dimension (dim=1) or the last dimension (dim=N).
 """
 function matop!(buffer::AbstractArray{S,N}, mat, arr::AbstractArray{T,N}, op,
         dim) where {S,T,N}
-    if dim == 1
+    if N == 1 || dim == 1
         flatarr    = reshape(arr, (size(arr, 1), :))
         flatbuffer = reshape(buffer, (size(buffer, 1), :))
         op(flatbuffer, mat, flatarr)
@@ -264,7 +266,7 @@ function div_noalloc!(buffer::AbstractArray{S,N}, mat, arr::AbstractArray{T,N}, 
         dim) where {S,T,N}
     1 ≤ dim ≤ N || throw(DomainError(dim, "Dimension must be in [1, $N]"))
 
-    if dim == 1
+    if N == 1 || dim == 1
         flatarr    = reshape(arr, (size(arr, 1), :))
         flatbuffer = reshape(buffer, (size(buffer, 1), :))
         ldiv_noalloc!(flatbuffer, mat, flatarr, workarr)
