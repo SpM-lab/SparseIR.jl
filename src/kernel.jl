@@ -474,8 +474,13 @@ expression for `abs(n) > conv_radius`. If `isinf(conv_radius)`, then
 the asymptotics are unused (the default).
 """
 function conv_radius end
-conv_radius(kernel::LogisticKernel)        = 40 * kernel.Λ
-conv_radius(kernel::RegularizedBoseKernel) = 40 * kernel.Λ
+# The asymptotic model takes its coefficients from derivatives of the basis functions
+# at τ = 0, β up to the polynomial order; the highest ones carry amplified rounding
+# errors, damped only by 1/|n|^order. Below |n| ≈ 1000 that is not enough for small Λ
+# (errors up to 1e-3 for LogisticKernel, far larger for RegularizedBoseKernel).
+const MIN_CONV_RADIUS = 1000
+conv_radius(kernel::LogisticKernel)        = max(40 * kernel.Λ, MIN_CONV_RADIUS)
+conv_radius(kernel::RegularizedBoseKernel) = max(40 * kernel.Λ, MIN_CONV_RADIUS)
 conv_radius(kernel::AbstractReducedKernel) = conv_radius(kernel.inner)
 
 """

@@ -30,7 +30,11 @@ struct PiecewiseLegendrePoly <: Function
         !any(isnan, data) || error("data contains NaN")
         issorted(knots) || error("knots must be monotonically increasing")
         @inbounds for i in eachindex(Δx)
-            Δx[i] ≈ knots[i + 1] - knots[i] || error("Δx must work with knots")
+            # the difference of two knots is only accurate to eps times their size,
+            # which matters for tiny segments far from 0 (e.g. next to τ = β)
+            rounding = 4eps(max(abs(knots[i]), abs(knots[i + 1])))
+            isapprox(Δx[i], knots[i + 1] - knots[i]; rtol=sqrt(eps()), atol=rounding) ||
+                error("Δx must work with knots")
         end
         return new(polyorder, xmin, xmax, knots, Δx, data, symm, l, xm, inv_xs, norms)
     end

@@ -96,8 +96,11 @@ function FiniteTempBasis(statistics::Statistics, β::Real, ωmax::Real, ε=nothi
     # HACK: as we don't yet support Fourier transforms on anything but the
     # unit interval, we need to scale the underlying data.
     û_base_full = PiecewiseLegendrePolyVector(sqrt(β) .* data(sve_result.u), sve_result.u)
-    û_full = PiecewiseLegendreFTVector(û_base_full, statistics;
-        n_asymp=conv_radius(kernel))
+    # The asymptotic Matsubara model is accurate only once the frequency resolves the
+    # smallest segment (n Δx ≳ 10); the segments of RegularizedBoseKernel shrink faster
+    # than 1/Λ, so for it this can lie far beyond conv_radius.
+    n_asymp = max(conv_radius(kernel), 10 / minimum(Δx(sve_result.u)))
+    û_full = PiecewiseLegendreFTVector(û_base_full, statistics; n_asymp)
     û = û_full[1:length(s)]
 
     return FiniteTempBasis(kernel, sve_result, accuracy, float(β), u, v, s, û, û_full)

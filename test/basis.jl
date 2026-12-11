@@ -111,3 +111,55 @@ end
         @test fit(smpl, evaluate(smpl, gl)) ≈ gl rtol=1e-10
     end
 end
+
+@testitem "Matsubara functions at small Λ" begin
+    # û_l(iν) = ∫₀^β e^{iντ} u_l(τ) dτ, below and above the switch to the asymptotic model
+    for (stat, K) in ((Fermionic(), LogisticKernel), (Bosonic(), LogisticKernel),
+            (Bosonic(), RegularizedBoseKernel)), Λ in (0.01, 1.0)
+        basis = FiniteTempBasis(stat, 1.0, Λ; kernel=K(Λ))
+        ζ = stat isa Fermionic ? 1 : 0
+        for l in 1:length(basis)
+            u = basis.u[l]
+            ns = (ζ, 2 + ζ, 10 + ζ, 100 + ζ, 2000 + ζ)
+            ref = [SparseIR.quadgk(τ -> cis(π * n * τ) * u(τ), SparseIR.knots(u)...; rtol=1e-13)[1]
+                   for n in ns]
+            ours = [basis.uhat[l](MatsubaraFreq(n)) for n in ns]
+            @test maximum(abs.(ours .- ref)) ≤ 1e-12 * maximum(abs, ref)
+        end
+    end
+
+    # default Matsubara points of RegularizedBoseKernel bases were unstable or too few
+    using LinearAlgebra
+    for Λ in (1e-3, 0.03, 1.7)
+        basis = FiniteTempBasis(Bosonic(), 1.0, Λ; kernel=RegularizedBoseKernel(Λ))
+        smpl = MatsubaraSampling(basis)
+        @test length(smpl.ωn) ≥ length(basis)
+        @test cond(smpl) < 100
+    end
+end
+
+@testitem "PiecewiseLegendrePoly with tiny segments far from 0" begin
+    # knots next to a large value: their difference is only accurate to eps(knot),
+    # so the accurate widths Δx must be accepted (RegularizedBoseKernel at Λ ≳ 1e7)
+    β = 1e3
+    δ = 1e-10 * β
+    knots = [0.0, β - δ, β]
+    Δx = [β - δ, δ]  # accurate widths; diff(knots) is off by ~eps(β)/δ ≈ 1e-6 relative
+    poly = SparseIR.PiecewiseLegendrePoly(ones(4, 2), knots, 0; Δx)
+    @test poly(β) isa Float64
+end
+
+@testitem "Matsubara switch to the asymptotic model" begin
+    # at the first frequency that uses the asymptotic model, it must agree with the
+    # exact transform (RegularizedBoseKernel at Λ = 1e4 was off by 3e-5 at n = 40Λ)
+    for K in (LogisticKernel, RegularizedBoseKernel), Λ in (1e2, 1e4)
+        basis = FiniteTempBasis(Bosonic(), 1.0, Λ; kernel=K(Λ))
+        for l in (1, length(basis) ÷ 2, length(basis) + 1)
+            ft = basis.uhat_full[l]
+            n = 2 * ceil(Int, SparseIR.n_asymp(ft) / 2)
+            exact = SparseIR.compute_unl_inner(SparseIR.poly(ft), n)
+            # on the 1/n scale of the transform: even functions are a tiny 1/n² remainder
+            @test abs(SparseIR.giw(ft, n) - exact) ≤ 1e-9 * (abs(exact) + 1 / n)
+        end
+    end
+end
