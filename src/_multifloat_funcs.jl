@@ -11,12 +11,8 @@ function Base.expm1(x::Float64x2)
     isinf(x) && return x > 0 ? x : -one(x)  # MultiFloats' exp(±Inf) is NaN
     # outside |x| < 1, exp(x) - 1 loses at most a factor e/(e - 1) to cancellation
     abs(x) < 1 || return exp(x) - 1
-    # Taylor series in Horner form; 30 terms reach full precision for |x| < 1
-    p = EXPM1_COEFFS[end]
-    for k in (length(EXPM1_COEFFS) - 1):-1:1
-        p = p * x + EXPM1_COEFFS[k]
-    end
-    return p * x
+    # Taylor series; 30 terms reach full precision for |x| < 1
+    return x * evalpoly(x, EXPM1_COEFFS)
 end
 
 function Base.sinh(x::Float64x2)
