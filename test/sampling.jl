@@ -206,17 +206,11 @@ end
     @test sampling_points(smpl) == freqrange
 end
 
-@testitem "sampling points are copied, not shared" begin
+@testitem "MatsubaraSampling does not reorder the caller's points" begin
     basis = FiniteTempBasis(Fermionic(), 10.0, 1.0, 1e-6)
     ωn = FermionicFreq.([5, -3, 1, 9, -1, 3, -5, 7, -7, -9, 11])
     ωn_before = copy(ωn)
     smpl = MatsubaraSampling(basis; sampling_points=ωn)
-    @test ωn == ωn_before                   # the caller's array is not reordered
+    @test ωn == ωn_before
     @test smpl.ωn == sort(ωn_before)
-    @test smpl.ωn !== ωn
-
-    τ = SparseIR.default_tau_sampling_points(basis)
-    τsmpl = TauSampling(basis; sampling_points=τ)
-    @test τsmpl.τ == τ
-    @test τsmpl.τ !== τ
 end

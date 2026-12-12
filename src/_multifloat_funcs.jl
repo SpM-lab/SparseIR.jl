@@ -27,8 +27,7 @@ function Base.sinh(x::Float64x2)
         return (em1 + em1 / (1 + em1)) / 2
     end
     e = exp(abs(x))
-    s = (e - inv(e)) / 2
-    return x < 0 ? -s : s
+    return copysign((e - inv(e)) / 2, x)
 end
 
 function Base.cosh(x::Float64x2)

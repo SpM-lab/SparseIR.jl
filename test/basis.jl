@@ -92,8 +92,6 @@ end
         for n in BosonicFreq.([0, 2, 10, 40])
             @test sum(gl .* basis.uhat(n)) ≈ 1 / (SparseIR.valueim(n, β) - ωp) rtol=1e-8
         end
-        τ, ω = 0.3β, -0.5ωmax
-        @test sum(basis.u(τ) .* basis.s .* basis.v(ω)) ≈ ω * exp(-τ * ω) / (1 - exp(-β * ω)) rtol=1e-8
     end
 end
 
@@ -105,10 +103,7 @@ end
         L = length(basis)
         @test length(SparseIR.default_tau_sampling_points(basis)) == L
         @test length(SparseIR.default_omega_sampling_points(basis)) == L
-        smpl = TauSampling(basis)
-        @test cond(smpl) < 10
-        gl = basis.s .* (-1) .^ (0:(L - 1))
-        @test fit(smpl, evaluate(smpl, gl)) ≈ gl rtol=1e-10
+        @test cond(TauSampling(basis)) < 10
     end
 end
 

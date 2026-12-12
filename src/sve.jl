@@ -163,9 +163,9 @@ function SVEResult(kernel::AbstractKernel;
         n_gauss)::SVEResult{typeof(kernel)}
 end
 
-function compute_sve(kernel, ε, ::Type{T}, svd_strat, ::Type{S}, cutoff, lmax,
-        n_gauss) where {T,S}
-    sve = S(kernel, ε, T; n_gauss)
+function compute_sve(kernel, ε, ::Type{T}, svd_strat, SVEstrat, cutoff, lmax,
+        n_gauss) where {T}
+    sve = SVEstrat(kernel, ε, T; n_gauss)
 
     svds = block_svds(sve; strategy=svd_strat)
     u_, s_, v_ = zip(svds...)
@@ -198,11 +198,7 @@ function matrices(sve::SamplingSVE)
 end
 matrices(sve::CentrosymmSVE) = (only(matrices(sve.even)), only(matrices(sve.odd)))
 
-"""
-    block_svds(sve::AbstractSVE; strategy)
-
-Truncated SVDs `(u, s, v)` of the matrices of the SVE.
-"""
+# Truncated SVDs (u, s, v) of the matrices of the SVE
 block_svds(sve::AbstractSVE; strategy) = compute_svd.(matrices(sve); strategy)
 function block_svds(sve::CentrosymmSVE; strategy)
     (only(block_svds(sve.even; strategy)), only(block_svds(sve.odd; strategy)))

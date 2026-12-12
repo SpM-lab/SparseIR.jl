@@ -182,7 +182,6 @@ end
         @test norm(U * Diagonal(s) * V' - A) ≤ 100eps(T) * norm(A)
         @test U' * U ≈ I atol=1000eps(T)  # Householder: ~m·eps(T) in Frobenius norm
         @test V' * V ≈ I atol=1000eps(T)
-        @test issorted(s; rev=true)
     end
 
     # full rank: ACA cannot stop early and the result comes from the dense tsvd

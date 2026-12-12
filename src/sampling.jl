@@ -23,7 +23,6 @@ few percent). `factorize` controls whether the SVD decomposition is computed.
 """
 function TauSampling(basis::AbstractBasis;
         sampling_points=default_tau_sampling_points(basis), factorize=true)
-    sampling_points = collect(sampling_points)  # own copy, not the caller's array
     matrix = eval_matrix(TauSampling, basis, sampling_points)
     matrix_svd = factorize ? svd(matrix) : nothing
     sampling = TauSampling(sampling_points, matrix, matrix_svd, basis)

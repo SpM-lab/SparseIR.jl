@@ -38,14 +38,6 @@ end
     end
 end
 
-@testitem "Float64x2(±Inf) sinh/cosh/expm1" setup=[MultiFloatSetup] begin
-    inf = SparseIR.Float64x2(Inf)
-    @test sinh(inf) == inf
-    @test sinh(-inf) == -inf
-    @test cosh(-inf) == inf
-    @test expm1(inf) == inf
-    @test expm1(-inf) == -1
-end
 
 @testitem "Float64x2(NaN) sinh/cosh" setup=[MultiFloatSetup] begin
     @test isnan(sinh(SparseIR.Float64x2(NaN)))

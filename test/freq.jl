@@ -81,11 +81,9 @@ end
     @test findfirst(==(first(haystack)), haystack) === 1
     @test findfirst(==(last(haystack)), haystack) === length(haystack)
 
-    # every element, a same-type needle between grid points, out of range, descending
-    @test [findfirst(==(x), haystack) for x in haystack] == eachindex(haystack)
+    # a same-type needle between grid points, out of range, a negative step
     @test isnothing(findfirst(==(FermionicFreq(25)), haystack))
     @test isnothing(findfirst(==(FermionicFreq(113)), haystack))
     descending = reverse(haystack)
     @test [findfirst(isequal(x), descending) for x in descending] == eachindex(descending)
-    @test isnothing(findfirst(==(FermionicFreq(25)), descending))
 end

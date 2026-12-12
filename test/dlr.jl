@@ -65,11 +65,11 @@ end
     β = π
 
     n = rand(-12345:2:987, 100)
-    mpb = SparseIR.MatsubaraPoles{Fermionic}(β, poles)
+    mpb = SparseIR.MatsubaraPoles{Fermionic}(β, poles, LogisticKernel(1.0))
     @test mpb(n) ≈ @. 1 / (im * n' - poles)
 
     n = rand(-234:2:13898, 100)
-    mbp = SparseIR.MatsubaraPoles{Bosonic}(β, poles)
+    mbp = SparseIR.MatsubaraPoles{Bosonic}(β, poles, LogisticKernel(1.0))
     @test mbp(n) ≈ @. tanh(π / 2 * poles) / (im * n' - poles)
 end
 

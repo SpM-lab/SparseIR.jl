@@ -163,9 +163,6 @@ function tsvd_aca(entry, ::Type{T}, m::Integer, n::Integer; rtol=2eps(T)) where 
     return Matrix{T}(F.U)::Matrix{T}, Vector{T}(F.S)::Vector{T}, Matrix{T}(F.V)::Matrix{T}
 end
 
-# Number of consecutive pivots that must pass the stopping test, the trigger included
-const ACA_OVERSAMPLE = 3
-
 # Partial-pivot ACA; `exact_norm` selects the exact Frobenius norm of the
 # approximation for the stopping test (instead of the sum of the rank-1 norms).
 # Returns `nothing` if it does not converge.
@@ -216,12 +213,12 @@ function aca(entry, ::Type{T}, m, n, rtol, exact_norm) where {T}
         push!(us, u)
         push!(vs, v)
 
-        # stop after ACA_OVERSAMPLE consecutive small pivots; a large one resets
+        # stop after 3 consecutive small pivots; a large one resets the count
         term = sqrt(self)
         if term ≤ rtol * sqrt(normsq)
             trigger = isnothing(trigger) ? term : max(trigger, term)
             npassed += 1
-            if npassed ≥ ACA_OVERSAMPLE
+            if npassed ≥ 3
                 converged = true
                 break
             end
