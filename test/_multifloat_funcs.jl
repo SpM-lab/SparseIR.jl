@@ -38,7 +38,6 @@ end
     end
 end
 
-
 @testitem "Float64x2(NaN) sinh/cosh" setup=[MultiFloatSetup] begin
     @test isnan(sinh(SparseIR.Float64x2(NaN)))
     @test isnan(cosh(SparseIR.Float64x2(NaN)))

@@ -57,14 +57,15 @@ end
         U, s, V = SparseIR._LinAlg.tsvd_aca(entry, T, length(x), length(y); rtol)
         dense = SparseIR._LinAlg.tsvd(A; rtol)
         n = count(≥(sqrt(eps(T)) * first(s)), s)
-        @test s[1:n] ≈ dense.S[1:n] rtol=10eps(T)
+        @test s[1:n]≈dense.S[1:n] rtol=10eps(T)
         @test norm(U * Diagonal(s) * V' - A) ≤ 100eps(T) * norm(A)
-        @test U' * U ≈ I atol=1000eps(T)  # Householder: ~m·eps(T) in Frobenius norm
-        @test V' * V ≈ I atol=1000eps(T)
+        @test U' * U≈I atol=1000eps(T)  # Householder: ~m·eps(T) in Frobenius norm
+        @test V' * V≈I atol=1000eps(T)
     end
 
     # full rank: ACA cannot stop early and the result comes from the dense tsvd
-    U, s, V = SparseIR._LinAlg.tsvd_aca((i, j) -> Float64(i == j), Float64, 5, 5; rtol=2eps())
+    U, s, V = SparseIR._LinAlg.tsvd_aca(
+        (i, j) -> Float64(i == j), Float64, 5, 5; rtol=2eps())
     @test s ≈ ones(5)
     @test U * Diagonal(s) * V' ≈ I
 end

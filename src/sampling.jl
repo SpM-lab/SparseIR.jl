@@ -370,4 +370,5 @@ const MatsubaraSampling64F = MatsubaraSampling{FermionicFreq,ComplexF64,
     SVD{ComplexF64,Float64,Matrix{ComplexF64},Vector{Float64}}}
 const MatsubaraSampling64B = MatsubaraSampling{BosonicFreq,ComplexF64,
     SVD{ComplexF64,Float64,Matrix{ComplexF64},Vector{Float64}}}
-const TauSampling64 = TauSampling{Float64,Float64,SVD{Float64,Float64,Matrix{Float64},Vector{Float64}}}
+const TauSampling64 = TauSampling{
+    Float64,Float64,SVD{Float64,Float64,Matrix{Float64},Vector{Float64}}}

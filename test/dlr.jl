@@ -106,15 +106,15 @@ end
         weight = kernel isa LogisticKernel ? 1 / tanh(β * ωp / 2) : 1 / ωp
         g_dlr = SparseIR.from_IR(dlr, -basis.s .* basis.v(ωp) .* weight)
         for n in BosonicFreq.([0, 2, 10, 40])
-            @test sum(g_dlr .* dlr.uhat(n)) ≈ 1 / (SparseIR.valueim(n, β) - ωp) rtol=1e-8
+            @test sum(g_dlr .* dlr.uhat(n))≈1 / (SparseIR.valueim(n, β) - ωp) rtol=1e-8
         end
         for τ in (0.0, 0.3β, β)
-            @test sum(g_dlr .* dlr.u([τ])) ≈ -exp(-τ * ωp) / (1 - exp(-β * ωp)) atol=1e-9
+            @test sum(g_dlr .* dlr.u([τ]))≈-exp(-τ * ωp) / (1 - exp(-β * ωp)) atol=1e-9
         end
 
         # a pole at ω = 0 has a finite value at iν = 0, the limit of a pole next to it
         u0, uδ = DiscreteLehmannRepresentation(basis, [0.0, 1e-6]).uhat(BosonicFreq(0))
         @test isfinite(u0)
-        @test u0 ≈ uδ rtol=1e-6
+        @test u0≈uδ rtol=1e-6
     end
 end

@@ -213,7 +213,9 @@ function block_svds(sve::SamplingSVE{T_MAX}; strategy)
     gx, gy = sve.gauss_x, sve.gauss_y
     sx, sy = sqrt.(gx.w), sqrt.(gy.w)
     # the entries of `matrices(sve)`, in the same order of operations
-    entry(i, j) = sve.kernel(gx.x[i], gy.x[j], gx.x_forward[i], gx.x_backward[i]) * sx[i] * sy[j]
+    function entry(i, j)
+        sve.kernel(gx.x[i], gy.x[j], gx.x_forward[i], gx.x_backward[i]) * sx[i] * sy[j]
+    end
     return (tsvd_aca(entry, T_MAX, length(gx.x), length(gy.x)),)
 end
 

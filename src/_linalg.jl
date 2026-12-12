@@ -207,7 +207,8 @@ function aca(entry, ::Type{T}, m, n, rtol, exact_norm) where {T}
         v = a ./ δ
         u = b
         self = sum(abs2, u) * sum(abs2, v)
-        cross = exact_norm ? sum(dot(us[s], u) * dot(vs[s], v) for s in eachindex(us); init=zero(T)) :
+        cross = exact_norm ?
+                sum(dot(us[s], u) * dot(vs[s], v) for s in eachindex(us); init=zero(T)) :
                 zero(T)
         normsq += self + 2cross
         push!(us, u)

@@ -86,11 +86,12 @@ end
     # The basis expands K(τ, ω) = ω e^{-τω} / (1 - e^{-βω}), so a single bosonic pole
     # at ωp, G(τ) = -K(τ, ωp)/ωp, has G_l = -S_l V_l(ωp)/ωp and Ĝ(iν) = 1/(iν - ωp).
     for (β, ωmax) in ((10.0, 1.0), (10.0, 2.0), (5.0, 4.0))
-        basis = FiniteTempBasis(Bosonic(), β, ωmax, 1e-10; kernel=RegularizedBoseKernel(β * ωmax))
+        basis = FiniteTempBasis(
+            Bosonic(), β, ωmax, 1e-10; kernel=RegularizedBoseKernel(β * ωmax))
         ωp = 0.3ωmax
         gl = -basis.s .* basis.v(ωp) ./ ωp
         for n in BosonicFreq.([0, 2, 10, 40])
-            @test sum(gl .* basis.uhat(n)) ≈ 1 / (SparseIR.valueim(n, β) - ωp) rtol=1e-8
+            @test sum(gl .* basis.uhat(n))≈1 / (SparseIR.valueim(n, β) - ωp) rtol=1e-8
         end
     end
 end
@@ -98,7 +99,9 @@ end
 @testitem "default sampling points at small Λ" begin
     using LinearAlgebra
     # Few SVE segments for Λ ≲ 1.5: the root search must still find all L points
-    for Λ in (0.1, 0.5, 1.0, 1.5), ε in (nothing, 1e-6, 1e-10), stat in (Fermionic(), Bosonic())
+    for Λ in (0.1, 0.5, 1.0, 1.5), ε in (nothing, 1e-6, 1e-10),
+        stat in (Fermionic(), Bosonic())
+
         basis = FiniteTempBasis(stat, 1.0, Λ, ε)
         L = length(basis)
         @test length(SparseIR.default_tau_sampling_points(basis)) == L
@@ -116,7 +119,8 @@ end
         for l in 1:length(basis)
             u = basis.u[l]
             ns = (ζ, 2 + ζ, 10 + ζ, 100 + ζ, 2000 + ζ)
-            ref = [SparseIR.quadgk(τ -> cis(π * n * τ) * u(τ), SparseIR.knots(u)...; rtol=1e-13)[1]
+            ref = [SparseIR.quadgk(
+                       τ -> cis(π * n * τ) * u(τ), SparseIR.knots(u)...; rtol=1e-13)[1]
                    for n in ns]
             ours = [basis.uhat[l](MatsubaraFreq(n)) for n in ns]
             @test maximum(abs.(ours .- ref)) ≤ 1e-12 * maximum(abs, ref)
