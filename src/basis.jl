@@ -178,7 +178,7 @@ function roots_at_least(poly, n)
     x₀ = roots(poly)
     α = 4
     while length(x₀) < n && α ≤ 64
-        x₀ = roots(poly; alpha=Val(α))
+        x₀ = roots(poly; alpha=Val(α))::typeof(x₀)  # Val of a runtime α is not inferable
         α *= 2
     end
     return x₀
