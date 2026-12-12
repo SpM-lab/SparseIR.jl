@@ -366,22 +366,8 @@ function split_complex(mat::Matrix{<:Complex}; has_zero=false, svd_algo=svd)
     return u, s, v
 end
 
-const MatsubaraSampling64F = @static if VERSION ≥ v"1.8-"
-    MatsubaraSampling{FermionicFreq,ComplexF64,
-        SVD{ComplexF64,Float64,Matrix{ComplexF64},Vector{Float64}}}
-else
-    MatsubaraSampling{FermionicFreq,ComplexF64,SVD{ComplexF64,Float64,Matrix{ComplexF64}}}
-end
-
-const MatsubaraSampling64B = @static if VERSION ≥ v"1.8-"
-    MatsubaraSampling{BosonicFreq,ComplexF64,
-        SVD{ComplexF64,Float64,Matrix{ComplexF64},Vector{Float64}}}
-else
-    MatsubaraSampling{BosonicFreq,ComplexF64,SVD{ComplexF64,Float64,Matrix{ComplexF64}}}
-end
-
-const TauSampling64 = @static if VERSION ≥ v"1.8-"
-    TauSampling{Float64,Float64,SVD{Float64,Float64,Matrix{Float64},Vector{Float64}}}
-else
-    TauSampling{Float64,Float64,SVD{Float64,Float64,Matrix{Float64}}}
-end
+const MatsubaraSampling64F = MatsubaraSampling{FermionicFreq,ComplexF64,
+    SVD{ComplexF64,Float64,Matrix{ComplexF64},Vector{Float64}}}
+const MatsubaraSampling64B = MatsubaraSampling{BosonicFreq,ComplexF64,
+    SVD{ComplexF64,Float64,Matrix{ComplexF64},Vector{Float64}}}
+const TauSampling64 = TauSampling{Float64,Float64,SVD{Float64,Float64,Matrix{Float64},Vector{Float64}}}

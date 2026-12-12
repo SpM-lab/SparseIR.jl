@@ -236,13 +236,7 @@ end
 
 symm(polys::PiecewiseLegendrePolyVector) = map(symm, polys)
 
-function data(polys::PiecewiseLegendrePolyVector)
-    data = Array{Float64,3}(undef, size(first(polys).data)..., length(polys))
-    @inbounds for i in eachindex(polys)
-        data[:, :, i] .= polys[i].data
-    end
-    return data
-end
+data(polys::PiecewiseLegendrePolyVector) = stack(poly.data for poly in polys)
 
 (polys::PiecewiseLegendrePolyVector)(x) = [poly(x) for poly in polys]
 function (polys::PiecewiseLegendrePolyVector)(x::AbstractArray)

@@ -24,7 +24,7 @@ SparseIR can be installed with the Julia package manager. Simply run the followi
 ```
 julia -e 'import Pkg; Pkg.add("SparseIR")'
 ```
-We support Julia version 1.6 and above, and recommend Julia 1.8 or above for optimal performance. We 
+We support Julia version 1.10 and above. We 
 depend on a quad-precision library and an SVD library for the accurate computation of the singular
 value decomposition, a quadrature library for expansion coefficients and a Bessel functions
 package for the Fourier transformed basis. All of these are automatically installed.

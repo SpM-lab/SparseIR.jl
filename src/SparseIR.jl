@@ -39,21 +39,18 @@ include("sampling.jl")
 include("dlr.jl")
 include("basis_set.jl")
 
-@static if VERSION ≥ v"1.9-" # 1.9 adds support for object caching
-    # Precompile
-    @compile_workload begin
-        basis = FiniteTempBasis(Fermionic(), 1e-1, 1e-1)
-        basis = FiniteTempBasis(Fermionic(), 1e-1, 1e-1, 1e-5)
+@compile_workload begin
+    basis = FiniteTempBasis(Fermionic(), 1e-1, 1e-1)
+    basis = FiniteTempBasis(Fermionic(), 1e-1, 1e-1, 1e-5)
 
-        τ_smpl = TauSampling(basis)
-        iω_smpl = MatsubaraSampling(basis)
+    τ_smpl = TauSampling(basis)
+    iω_smpl = MatsubaraSampling(basis)
 
-        Gτ = evaluate(τ_smpl, basis.s)
-        Giω = evaluate(iω_smpl, basis.s)
+    Gτ = evaluate(τ_smpl, basis.s)
+    Giω = evaluate(iω_smpl, basis.s)
 
-        fit(τ_smpl, Gτ)
-        fit(iω_smpl, Giω)
-    end
+    fit(τ_smpl, Gτ)
+    fit(iω_smpl, Giω)
 end
 
 end # module

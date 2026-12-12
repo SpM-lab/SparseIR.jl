@@ -26,9 +26,7 @@ function (mp::MatsubaraPoles{S})(n::MatsubaraFreq{S}) where {S}
             for (w, ω) in zip(mp.weights, mp.poles)]
 end
 
-function (mp::MatsubaraPoles{S})(n::AbstractVector{MatsubaraFreq{S}}) where {S}
-    mapreduce(mp, hcat, n)
-end
+(mp::MatsubaraPoles{S})(n::AbstractVector{MatsubaraFreq{S}}) where {S} = stack(mp, n)
 (mp::MatsubaraPoles)(n::AbstractVector{<:Integer}) = mp(MatsubaraFreq.(n))
 
 struct TauPoles{S<:Statistics,K<:AbstractKernel}
