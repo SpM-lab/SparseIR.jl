@@ -155,11 +155,21 @@ function SVEResult(kernel::AbstractKernel;
         n_gauss=nothing, svd_strat=:auto,
         SVEstrat=iscentrosymmetric(kernel) ? CentrosymmSVE : SamplingSVE)
     safe_ε, Twork_actual, svd_strat = choose_accuracy(ε, Twork, svd_strat)
-    sve = SVEstrat(kernel, safe_ε, Twork_actual; n_gauss)
+    # The working type is only known at runtime. The barrier stops inference from
+    # also compiling the whole SVE for an abstract working type; the dynamic call
+    # compiles it once for the concrete one.
+    compute = Base.inferencebarrier(compute_sve)
+    return compute(kernel, safe_ε, Twork_actual, svd_strat, SVEstrat, cutoff, lmax,
+        n_gauss)::SVEResult{typeof(kernel)}
+end
 
-    svds = compute_svd.(matrices(sve); strategy=svd_strat)
+function compute_sve(kernel, ε, ::Type{T}, svd_strat, SVEstrat, cutoff, lmax,
+        n_gauss) where {T}
+    sve = SVEstrat(kernel, ε, T; n_gauss)
+
+    svds = block_svds(sve; strategy=svd_strat)
     u_, s_, v_ = zip(svds...)
-    cutoff_actual = something(cutoff, 2eps(Twork_actual))
+    cutoff_actual = something(cutoff, 2eps(T))
     u, s, v = truncate(u_, s_, v_; rtol=cutoff_actual, lmax)
     return postprocess(sve, u, s, v)
 end
@@ -188,40 +198,75 @@ function matrices(sve::SamplingSVE)
 end
 matrices(sve::CentrosymmSVE) = (only(matrices(sve.even)), only(matrices(sve.odd)))
 
+# Truncated SVDs (u, s, v) of the matrices of the SVE
+block_svds(sve::AbstractSVE; strategy) = compute_svd.(matrices(sve); strategy)
+function block_svds(sve::CentrosymmSVE; strategy)
+    (only(block_svds(sve.even; strategy)), only(block_svds(sve.odd; strategy)))
+end
+
+# In Float64x2, adaptive cross approximation evaluates only O(k) rows and columns
+# of the matrix, instead of forming it and taking its column-pivoted QR.
+function block_svds(sve::SamplingSVE{T_MAX}; strategy)
+    if strategy !== :default
+        @info "strategy is set but will not be used in the current implementation!"
+    end
+    gx, gy = sve.gauss_x, sve.gauss_y
+    sx, sy = sqrt.(gx.w), sqrt.(gy.w)
+    # the entries of `matrices(sve)`, in the same order of operations
+    function entry(i, j)
+        sve.kernel(gx.x[i], gy.x[j], gx.x_forward[i], gx.x_backward[i]) * sx[i] * sy[j]
+    end
+    return (tsvd_aca(entry, T_MAX, length(gx.x), length(gy.x)),)
+end
+
 """
     postprocess(sve::AbstractSVE, u, s, v)
 
 Construct the SVE result from the SVD.
 """
 function postprocess(sve::SamplingSVE, (u,), (s,), (v,))
+    # Only the Gauss rules matter here, so this part is compiled once per working
+    # type instead of once per (even/odd) kernel.
+    ulx, s, vly = polys_from_svd(sve.rule, sve.segs_x, sve.segs_y, sve.gauss_x,
+        sve.gauss_y, sve.n_gauss, u, s, v)
+    return SVEResult(ulx, s, vly, sve.kernel, sve.ε)
+end
+
+function polys_from_svd(rule, segs_x, segs_y, gauss_x, gauss_y, n_gauss, u, s, v)
     s = Float64.(s)
-    u_x = u ./ sqrt.(sve.gauss_x.w)
-    v_y = v ./ sqrt.(sve.gauss_y.w)
+    u_x = u ./ sqrt.(gauss_x.w)
+    v_y = v ./ sqrt.(gauss_y.w)
 
-    u_x = reshape(u_x, (sve.n_gauss, length(sve.segs_x) - 1, length(s)))
-    v_y = reshape(v_y, (sve.n_gauss, length(sve.segs_y) - 1, length(s)))
+    u_x = reshape(u_x, (n_gauss, length(segs_x) - 1, length(s)))
+    v_y = reshape(v_y, (n_gauss, length(segs_y) - 1, length(s)))
 
-    cmat = legendre_collocation(sve.rule)
+    cmat = legendre_collocation(rule)
     u_data = reshape(cmat * reshape(u_x, (size(u_x, 1), :)),
         (:, size(u_x, 2), size(u_x, 3)))
     v_data = reshape(cmat * reshape(v_y, (size(v_y, 1), :)),
         (:, size(v_y, 2), size(v_y, 3)))
 
-    dsegs_x = diff(sve.segs_x)
-    dsegs_y = diff(sve.segs_y)
+    dsegs_x = diff(segs_x)
+    dsegs_y = diff(segs_y)
     u_data .*= sqrt.(0.5 .* reshape(dsegs_x, (1, :)))
     v_data .*= sqrt.(0.5 .* reshape(dsegs_y, (1, :)))
 
     # Construct polynomials
-    ulx = PiecewiseLegendrePolyVector(Float64.(u_data), Float64.(sve.segs_x))
-    vly = PiecewiseLegendrePolyVector(Float64.(v_data), Float64.(sve.segs_y))
+    ulx = PiecewiseLegendrePolyVector(Float64.(u_data), Float64.(segs_x))
+    vly = PiecewiseLegendrePolyVector(Float64.(v_data), Float64.(segs_y))
     canonicalize!(ulx, vly)
-    return SVEResult(ulx, s, vly, sve.kernel, sve.ε)
+    return ulx, s, vly
 end
 
 function postprocess(sve::CentrosymmSVE, u, s, v)
-    u_even, s_even, v_even = postprocess(sve.even, u[1:1], s[1:1], v[1:1])
-    u_odd, s_odd, v_odd = postprocess(sve.odd, u[2:2], s[2:2], v[2:2])
+    even = postprocess(sve.even, u[1:1], s[1:1], v[1:1])
+    odd = postprocess(sve.odd, u[2:2], s[2:2], v[2:2])
+    # Everything below works on Float64 polynomials: keep it independent of the
+    # working type so it is compiled only once.
+    return merge_centrosymm(sve.kernel, sve.ε, even, odd)
+end
+
+function merge_centrosymm(kernel, ε, (u_even, s_even, v_even), (u_odd, s_odd, v_odd))
 
     # Merge two sets
     u = PiecewiseLegendrePolyVector([u_even; u_odd])
@@ -241,7 +286,7 @@ function postprocess(sve::CentrosymmSVE, u, s, v)
     # Extend to the negative side
     u_complete = similar(u)
     v_complete = similar(v)
-    full_hints = sve_hints(sve.kernel, sve.ε)
+    full_hints = sve_hints(kernel, ε)
     segs_x = segments_x(full_hints)
     segs_y = segments_y(full_hints)
 
@@ -258,7 +303,7 @@ function postprocess(sve::CentrosymmSVE, u, s, v)
         v_complete[i] = PiecewiseLegendrePoly(v_data, segs_y, i - 1; symm=signs[i])
     end
 
-    return SVEResult(u_complete, s, v_complete, sve.kernel, sve.ε)
+    return SVEResult(u_complete, s, v_complete, kernel, ε)
 end
 
 """
@@ -281,12 +326,16 @@ function choose_accuracy(ε, Twork)
         return ε, Twork, :accurate
     end
 end
+# Float64 copy (an exact power of two) so that picking the working type does not
+# compile Float64x2 arithmetic.
+const SQRT_EPS_TMAX = Float64(sqrt(eps(T_MAX)))
+
 function choose_accuracy(ε, ::Nothing)
     if ε ≥ sqrt(eps(Float64))
         return ε, Float64, :default
     else
-        if ε < sqrt(eps(T_MAX))
-            @warn """Basis cutoff is $ε, which is below √ε with ε = $(eps(T_MAX)).
+        if ε < SQRT_EPS_TMAX
+            @warn """Basis cutoff is $ε, which is below √ε with ε = $(Float64(eps(T_MAX))).
             Expect singular values and basis functions for large l to have lower precision
             than the cutoff."""
         end
@@ -294,7 +343,7 @@ function choose_accuracy(ε, ::Nothing)
     end
 end
 choose_accuracy(::Nothing, Twork) = sqrt(eps(Twork)), Twork, :default
-choose_accuracy(::Nothing, ::Nothing) = Float64(sqrt(eps(T_MAX))), T_MAX, :default
+choose_accuracy(::Nothing, ::Nothing) = SQRT_EPS_TMAX, T_MAX, :default
 
 """
     canonicalize!(u, v)

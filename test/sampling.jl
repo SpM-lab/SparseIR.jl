@@ -205,3 +205,12 @@ end
     @test sampling_points(smpl) !== freqrange
     @test sampling_points(smpl) == freqrange
 end
+
+@testitem "MatsubaraSampling does not reorder the caller's points" begin
+    basis = FiniteTempBasis(Fermionic(), 10.0, 1.0, 1e-6)
+    ωn = FermionicFreq.([5, -3, 1, 9, -1, 3, -5, 7, -7, -9, 11])
+    ωn_before = copy(ωn)
+    smpl = MatsubaraSampling(basis; sampling_points=ωn)
+    @test ωn == ωn_before
+    @test smpl.ωn == sort(ωn_before)
+end

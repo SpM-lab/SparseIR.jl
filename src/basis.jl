@@ -89,14 +89,19 @@ function FiniteTempBasis(statistics::Statistics, β::Real, ωmax::Real, ε=nothi
 
     # The singular values are scaled to match the change of variables, with
     # the additional complexity that the kernel may have an additional
-    # power of w.
-    s = (sqrt(β / 2 * ωmax) * ωmax^(-ypower(kernel))) .* s_
+    # power of w: the reduced kernel is K(τ, ω) / ωmax^ypower (e.g. for
+    # RegularizedBoseKernel, K(τ, ω) = ω e^{-τω} / (1 - e^{-βω})).
+    s = (sqrt(β / 2 * ωmax) * ωmax^ypower(kernel)) .* s_
 
     # HACK: as we don't yet support Fourier transforms on anything but the
     # unit interval, we need to scale the underlying data.
     û_base_full = PiecewiseLegendrePolyVector(sqrt(β) .* data(sve_result.u), sve_result.u)
-    û_full = PiecewiseLegendreFTVector(û_base_full, statistics;
-        n_asymp=conv_radius(kernel))
+    # The asymptotic Matsubara model takes its coefficients from high derivatives at the
+    # ends, whose rounding errors are damped only for |n| ≳ 1000 and once the frequency
+    # resolves the smallest segment (n Δx ≳ 10; RegularizedBoseKernel segments shrink
+    # faster than 1/Λ).
+    n_asymp = max(conv_radius(kernel), 1000, 10 / minimum(Δx(sve_result.u)))
+    û_full = PiecewiseLegendreFTVector(û_base_full, statistics; n_asymp)
     û = û_full[1:length(s)]
 
     return FiniteTempBasis(kernel, sve_result, accuracy, float(β), u, v, s, û, û_full)
@@ -167,6 +172,18 @@ function finite_temp_bases(β::Real, ωmax::Real, ε=nothing;
     return basis_f, basis_b
 end
 
+# `roots` looks for sign changes on a grid of two points per segment, which misses
+# roots when there are few segments (Λ ≲ 1.5): refine the grid until it finds n.
+function roots_at_least(poly, n)
+    x₀ = roots(poly)
+    α = 4
+    while length(x₀) < n && α ≤ 64
+        x₀ = roots(poly; alpha=Val(α))::typeof(x₀)  # Val of a runtime α is not inferable
+        α *= 2
+    end
+    return x₀
+end
+
 function default_sampling_points(u::PiecewiseLegendrePolyVector, L::Integer)
     (xmin(u), xmax(u)) == (-1, 1) || error("Expecting unscaled functions here.")
 
@@ -175,14 +192,14 @@ function default_sampling_points(u::PiecewiseLegendrePolyVector, L::Integer)
     # polynomial. We empirically find that these stay good sampling points
     # for our kernels (probably because the kernels are totally positive).
     if L < length(u)
-        x₀ = roots(u[L + 1])
+        x₀ = roots_at_least(u[L + 1], L)
     else
         # If we do not have enough polynomials in the basis, we approximate the
         # roots of the L'th polynomial by the extrema of the last basis
         # function, which is sensible due to the strong interleaving property
         # of these functions' roots.
         poly = last(u)
-        maxima = roots(deriv(poly))
+        maxima = roots_at_least(deriv(poly), L - 2)
 
         # Putting the sampling points right at [0, β], which would be the
         # local extrema, is slightly worse conditioned than putting it in the

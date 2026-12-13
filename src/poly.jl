@@ -29,8 +29,10 @@ struct PiecewiseLegendrePoly <: Function
             norms::AbstractVector)
         !any(isnan, data) || error("data contains NaN")
         issorted(knots) || error("knots must be monotonically increasing")
+        atol = 4eps(maximum(abs, knots))  # rounding of knot differences (tiny segments at τ ≈ β)
         @inbounds for i in eachindex(Δx)
-            Δx[i] ≈ knots[i + 1] - knots[i] || error("Δx must work with knots")
+            isapprox(Δx[i], knots[i + 1] - knots[i]; rtol=sqrt(eps()), atol) ||
+                error("Δx must work with knots")
         end
         return new(polyorder, xmin, xmax, knots, Δx, data, symm, l, xm, inv_xs, norms)
     end
@@ -234,13 +236,7 @@ end
 
 symm(polys::PiecewiseLegendrePolyVector) = map(symm, polys)
 
-function data(polys::PiecewiseLegendrePolyVector)
-    data = Array{Float64,3}(undef, size(first(polys).data)..., length(polys))
-    @inbounds for i in eachindex(polys)
-        data[:, :, i] .= polys[i].data
-    end
-    return data
-end
+data(polys::PiecewiseLegendrePolyVector) = stack(poly.data for poly in polys)
 
 (polys::PiecewiseLegendrePolyVector)(x) = [poly(x) for poly in polys]
 function (polys::PiecewiseLegendrePolyVector)(x::AbstractArray)

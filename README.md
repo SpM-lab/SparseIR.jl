@@ -24,11 +24,21 @@ SparseIR can be installed with the Julia package manager. Simply run the followi
 ```
 julia -e 'import Pkg; Pkg.add("SparseIR")'
 ```
-We support Julia version 1.6 and above, and recommend Julia 1.8 or above for optimal performance. We 
+We support Julia version 1.10 and above. We 
 depend on a quad-precision library and an SVD library for the accurate computation of the singular
 value decomposition, a quadrature library for expansion coefficients and a Bessel functions
 package for the Fourier transformed basis. All of these are automatically installed.
 (A formal list of dependencies can be found in `Project.toml`.)
+
+Precompiling SparseIR takes several seconds because it compiles the common workflows ahead
+of time, so that the first basis and sampling of each session are fast. If you prefer a
+faster installation and accept compiling on first use instead, turn this off in your
+environment (this needs the `Preferences` package there):
+```julia
+using Preferences
+set_preferences!(Base.UUID("4fe2279e-80f0-4adb-8463-ee114ff56b7d"),  # SparseIR
+    "precompile_workload" => false; force=true)
+```
 
 To manually install the current development version, you can use the following:
 ```

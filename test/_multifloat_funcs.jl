@@ -5,6 +5,10 @@
     xx = [0.0] ∪ xx ∪ [Inf]
     xx = -xx ∪ xx
     xx = SparseIR.Float64x2.(xx)
+
+    # Native implementations on top of MultiFloats' exp: a few eps (≤ 5.1 measured
+    # for |x| ≤ 20), rather than the correctly rounded BigFloat results of before.
+    rtol = 8eps(SparseIR.Float64x2)
 end
 
 @testitem "type inference and stability" setup=[MultiFloatSetup] begin
@@ -18,13 +22,19 @@ end
 
 @testitem "sinh(x)" setup=[MultiFloatSetup] begin
     for x in xx
-        @test sinh(x)≈sinh(big(x)) rtol=eps(SparseIR.Float64x2)
+        @test sinh(x)≈sinh(big(x)) rtol=rtol
     end
 end
 
 @testitem "cosh(x)" setup=[MultiFloatSetup] begin
     for x in xx
-        @test cosh(x)≈cosh(big(x)) rtol=eps(SparseIR.Float64x2)
+        @test cosh(x)≈cosh(big(x)) rtol=rtol
+    end
+end
+
+@testitem "expm1(x)" setup=[MultiFloatSetup] begin
+    for x in xx
+        @test expm1(x)≈expm1(big(x)) rtol=rtol
     end
 end
 

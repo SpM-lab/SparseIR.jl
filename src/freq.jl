@@ -156,6 +156,17 @@ Base.rem(a::MatsubaraFreq, b::FermionicFreq) = MatsubaraFreq(rem(a.n, b.n))
 Base.rem(a::MatsubaraFreq{S}, b::BosonicFreq) where {S} = MatsubaraFreq{S}(rem(a.n, b.n))
 Base.div(a::MatsubaraFreq, b::MatsubaraFreq) = div(a.n, b.n)
 
+# Base's method for this signature calls `Base.maybe_unsigned` on Julia ≥ 1.13, which
+# only exists for integers. Work on the integer frequency numbers instead.
+function Base.findfirst(p::Union{Base.Fix2{typeof(isequal),T},Base.Fix2{typeof(==),T}},
+        r::StepRange{T,S}) where {T<:MatsubaraFreq,S<:MatsubaraFreq}
+    isempty(r) && return nothing
+    minimum(r) <= p.x <= maximum(r) || return nothing
+    n, m = divrem(Int(p.x) - Int(first(r)), Int(step(r)))
+    iszero(m) || return nothing
+    return n + 1
+end
+
 # Ranges may only consist of elements of a single type
 function Base.:(:)(start::MatsubaraFreq{S}, stop::MatsubaraFreq{S}) where {S}
     start:BosonicFreq(2):stop

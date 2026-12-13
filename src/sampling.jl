@@ -74,12 +74,8 @@ space. `factorize` controls whether the SVD decomposition is computed.
 function MatsubaraSampling(basis::AbstractBasis; positive_only=false,
         sampling_points=default_matsubara_sampling_points(basis;
             positive_only), factorize=true)
-    sampling_points = if sampling_points isa AbstractRange
-        collect(sampling_points)
-    else
-        sampling_points
-    end
-    issorted(sampling_points) || sort!(sampling_points)
+    # Own sorted copy: never reorder the caller's array, nor share it
+    sampling_points = sort!(collect(sampling_points))
     if positive_only
         Int(first(sampling_points)) ≥ 0 || error("invalid negative sampling frequencies")
     end
@@ -222,7 +218,9 @@ Apply the operator `op` to the matrix `mat` and to the array `arr` along the dim
 function matop_along_dim!(buffer, mat, arr::AbstractArray{T,N}, dim, op) where {T,N}
     1 ≤ dim ≤ N || throw(DomainError(dim, "Dimension must be in [1, $N]"))
 
-    if dim == 1
+    # `N == 1` is known at compile time: for vectors the other branches are dead
+    # code and are not compiled.
+    if N == 1 || dim == 1
         matop!(buffer, mat, arr, op, 1)
     elseif dim != N
         # Move the target dim to the first position
@@ -246,7 +244,7 @@ dimension (dim=1) or the last dimension (dim=N).
 """
 function matop!(buffer::AbstractArray{S,N}, mat, arr::AbstractArray{T,N}, op,
         dim) where {S,T,N}
-    if dim == 1
+    if N == 1 || dim == 1
         flatarr    = reshape(arr, (size(arr, 1), :))
         flatbuffer = reshape(buffer, (size(buffer, 1), :))
         op(flatbuffer, mat, flatarr)
@@ -264,7 +262,7 @@ function div_noalloc!(buffer::AbstractArray{S,N}, mat, arr::AbstractArray{T,N}, 
         dim) where {S,T,N}
     1 ≤ dim ≤ N || throw(DomainError(dim, "Dimension must be in [1, $N]"))
 
-    if dim == 1
+    if N == 1 || dim == 1
         flatarr    = reshape(arr, (size(arr, 1), :))
         flatbuffer = reshape(buffer, (size(buffer, 1), :))
         ldiv_noalloc!(flatbuffer, mat, flatarr, workarr)
@@ -368,22 +366,9 @@ function split_complex(mat::Matrix{<:Complex}; has_zero=false, svd_algo=svd)
     return u, s, v
 end
 
-const MatsubaraSampling64F = @static if VERSION ≥ v"1.8-"
-    MatsubaraSampling{FermionicFreq,ComplexF64,
-        SVD{ComplexF64,Float64,Matrix{ComplexF64},Vector{Float64}}}
-else
-    MatsubaraSampling{FermionicFreq,ComplexF64,SVD{ComplexF64,Float64,Matrix{ComplexF64}}}
-end
-
-const MatsubaraSampling64B = @static if VERSION ≥ v"1.8-"
-    MatsubaraSampling{BosonicFreq,ComplexF64,
-        SVD{ComplexF64,Float64,Matrix{ComplexF64},Vector{Float64}}}
-else
-    MatsubaraSampling{BosonicFreq,ComplexF64,SVD{ComplexF64,Float64,Matrix{ComplexF64}}}
-end
-
-const TauSampling64 = @static if VERSION ≥ v"1.8-"
-    TauSampling{Float64,Float64,SVD{Float64,Float64,Matrix{Float64},Vector{Float64}}}
-else
-    TauSampling{Float64,Float64,SVD{Float64,Float64,Matrix{Float64}}}
-end
+const MatsubaraSampling64F = MatsubaraSampling{FermionicFreq,ComplexF64,
+    SVD{ComplexF64,Float64,Matrix{ComplexF64},Vector{Float64}}}
+const MatsubaraSampling64B = MatsubaraSampling{BosonicFreq,ComplexF64,
+    SVD{ComplexF64,Float64,Matrix{ComplexF64},Vector{Float64}}}
+const TauSampling64 = TauSampling{
+    Float64,Float64,SVD{Float64,Float64,Matrix{Float64},Vector{Float64}}}
