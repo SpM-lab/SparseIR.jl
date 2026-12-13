@@ -47,6 +47,27 @@ jobs:
         continue-on-error: ${{ matrix.version == 'nightly' }}
       - uses: julia-actions/julia-processcoverage@v1
       - uses: codecov/codecov-action@v5
+  downgrade:
+    name: Julia lts - oldest compatible dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: 'lts'
+      - uses: julia-actions/julia-downgrade-compat@v2
+        with:
+          skip: LinearAlgebra,Logging,Random,Test,Aqua,JET,StableRNGs,TestItemRunner
+          projects: .,test
+          mode: forcedeps
+      # Pkg.test would re-resolve the test environment on Julia < 1.12; run it from the locked manifest instead.
+      - run: |
+          julia --project=test --color=yes -e '
+            import Pkg
+            Pkg.develop(Pkg.PackageSpec(path=pwd()))
+            Pkg.instantiate()
+            Pkg.status(; mode=Pkg.PKGMODE_MANIFEST)
+            include("test/runtests.jl")'
   docs:
     name: Documentation
     runs-on: ubuntu-latest
