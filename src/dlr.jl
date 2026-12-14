@@ -75,10 +75,10 @@ based on the zeros of the IR basis functions on the real axis, which is a heuris
 expect that difference to matter, but please don't blame the DLR authors if we were wrong :-)
 """
 struct DiscreteLehmannRepresentation{S<:Statistics,B<:AbstractBasis{S},T<:AbstractFloat,
-    FMAT<:SVD} <: AbstractBasis{S}
+    FMAT<:SVD,U<:TauPoles{S}} <: AbstractBasis{S}
     basis  :: B
     poles  :: Vector{T}
-    u      :: TauPoles{S}
+    u      :: U
     uhat   :: MatsubaraPoles{S}
     fitmat :: Matrix{Float64}
     matrix :: FMAT
