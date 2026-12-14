@@ -241,11 +241,7 @@ data(polys::PiecewiseLegendrePolyVector) = stack(poly.data for poly in polys)
 (polys::PiecewiseLegendrePolyVector)(x) = [poly(x) for poly in polys]
 (polys::PiecewiseLegendrePolyVector)(x::AbstractArray) = [poly(xi) for poly in polys, xi in x]
 
-# Backward compatibility
-function overlap(polys::PiecewiseLegendrePolyVector, f::F; rtol=eps(),
-        return_error=false) where {F}
-    overlap.(polys, f; rtol, return_error)
-end
+overlap(polys::PiecewiseLegendrePolyVector, f::F; kwargs...) where {F} = overlap.(polys, f; kwargs...)
 
 #########################
 ## PiecewiseLegendreFT ##

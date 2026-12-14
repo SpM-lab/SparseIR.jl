@@ -67,8 +67,12 @@ end
 function FiniteTempBasis(statistics::Statistics, β::Real, ωmax::Real, ε=nothing;
         max_size=nothing, kernel=LogisticKernel(β * ωmax),
         sve_result=SVEResult(kernel; ε))
-    β > 0 || throw(DomainError(β, "Inverse temperature β must be positive"))
-    ωmax ≥ 0 || throw(DomainError(ωmax, "Frequency cutoff ωmax must be non-negative"))
+    0 < β < Inf || throw(DomainError(β, "Inverse temperature β must be positive and finite"))
+    0 < ωmax < Inf || throw(DomainError(ωmax, "Frequency cutoff ωmax must be positive and finite"))
+    isapprox(Λ(kernel), β * ωmax; rtol=1e-12) || throw(ArgumentError(
+        "kernel cutoff Λ = $(Λ(kernel)) does not match β ωmax = $(β * ωmax)"))
+    isapprox(Λ(sve_result.kernel), Λ(kernel); rtol=1e-12) || throw(ArgumentError(
+        "sve_result was computed for Λ = $(Λ(sve_result.kernel)), the kernel has Λ = $(Λ(kernel))"))
 
     u_, s_, v_ = part(sve_result; ε, max_size)
 

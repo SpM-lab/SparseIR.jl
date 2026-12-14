@@ -109,8 +109,9 @@ end
             @test sum(g_dlr .* dlr.uhat(n))≈1 / (SparseIR.valueim(n, β) - ωp) rtol=1e-8
         end
         for τ in (0.0, 0.3β, β)
-            @test sum(g_dlr .* dlr.u([τ]))≈-exp(-τ * ωp) / (1 - exp(-β * ωp)) atol=1e-9
+            @test sum(g_dlr .* dlr.u(τ))≈-exp(-τ * ωp) / (1 - exp(-β * ωp)) atol=1e-9
         end
+        @test dlr.u(range(0, β; length=3)) == dlr.u(collect(range(0, β; length=3)))
 
         # a pole at ω = 0 has a finite value at iν = 0, the limit of a pole next to it
         u0, uδ = DiscreteLehmannRepresentation(basis, [0.0, 1e-6]).uhat(BosonicFreq(0))

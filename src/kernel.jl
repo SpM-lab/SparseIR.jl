@@ -26,7 +26,7 @@ where the weight function is given by
 struct LogisticKernel <: AbstractKernel
     Λ::Float64
     function LogisticKernel(Λ)
-        Λ ≥ 0 || throw(DomainError(Λ, "Kernel cutoff Λ must be non-negative"))
+        0 < Λ < Inf || throw(DomainError(Λ, "Kernel cutoff Λ must be positive and finite"))
         return new(Λ)
     end
 end
@@ -48,7 +48,7 @@ Care has to be taken in evaluating this expression around ``y = 0``.
 struct RegularizedBoseKernel <: AbstractKernel
     Λ::Float64
     function RegularizedBoseKernel(Λ)
-        Λ ≥ 0 || throw(DomainError(Λ, "Kernel cutoff Λ must be non-negative"))
+        0 < Λ < Inf || throw(DomainError(Λ, "Kernel cutoff Λ must be positive and finite"))
         return new(Λ)
     end
 end

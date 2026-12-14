@@ -182,6 +182,7 @@ end
 
 function part(sve::SVEResult; ε=nothing, max_size=nothing)
     ε = something(ε, sve.ε)
+    0 < ε < 1 || throw(DomainError(ε, "accuracy ε must be in (0, 1)"))
     cut = count(≥(ε * first(sve.s)), sve.s)
     if !isnothing(max_size)
         cut = min(cut, max_size)
@@ -213,9 +214,6 @@ end
 # In Float64x2, adaptive cross approximation evaluates only O(k) rows and columns
 # of the matrix, instead of forming it and taking its column-pivoted QR.
 function block_svds(sve::SamplingSVE{T_MAX}; strategy)
-    if strategy !== :default
-        @info "strategy is set but will not be used in the current implementation!"
-    end
     gx, gy = sve.gauss_x, sve.gauss_y
     sx, sy = sqrt.(gx.w), sqrt.(gy.w)
     # the entries of `matrices(sve)`, in the same order of operations
@@ -318,6 +316,7 @@ end
 Choose work type and accuracy based on specs and defaults
 """
 function choose_accuracy(ε, Twork, svd_strat)
+    isnothing(ε) || 0 < ε < 1 || throw(DomainError(ε, "accuracy ε must be in (0, 1)"))
     ε, Twork, auto_svd_strat = choose_accuracy(ε, Twork)
     svd_strat === :auto && (svd_strat = auto_svd_strat)
     return ε, Twork, svd_strat
@@ -326,7 +325,7 @@ function choose_accuracy(ε, Twork)
     if ε ≥ sqrt(eps(Twork))
         return ε, Twork, :default
     else
-        @warn """Basis cutoff is $ε, which is below √ε with ε = $(eps(Twork)).
+        @warn """Basis cutoff is $ε, which is below √ε with ε = $(Float64(eps(Twork))).
         Expect singular values and basis functions for large l to have lower precision
         than the cutoff."""
         return ε, Twork, :accurate

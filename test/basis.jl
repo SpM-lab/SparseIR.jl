@@ -162,3 +162,16 @@ end
         end
     end
 end
+
+@testitem "invalid parameters" begin
+    # a kernel or SVE for another Λ than β ωmax used to change ωmax silently
+    @test_throws ArgumentError FiniteTempBasis(Fermionic(), 10, 1, 1e-6;
+        kernel=LogisticKernel(100))
+    @test_throws ArgumentError FiniteTempBasis(Fermionic(), 10, 1, 1e-6;
+        sve_result=SparseIR.SVEResult(LogisticKernel(100); ε=1e-6))
+    @test_throws DomainError FiniteTempBasis(Fermionic(), Inf, 1, 1e-6)
+    @test_throws DomainError LogisticKernel(0)
+    for ε in (0, 1, -1e-6, NaN)
+        @test_throws DomainError FiniteTempBasis(Fermionic(), 1, 1, ε)
+    end
+end

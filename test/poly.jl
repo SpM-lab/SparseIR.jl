@@ -290,6 +290,7 @@ end
 
         ref = float.(eachindex(s) .== 1)
         @test all(isapprox.(overlap(u[1], u), ref; rtol=0, atol))
+        @test all(isapprox.(overlap(u, u[1]; points=[0.1, 0.2]), ref; rtol=0, atol))
     end
 end
 

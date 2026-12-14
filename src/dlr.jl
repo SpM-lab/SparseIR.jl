@@ -41,10 +41,11 @@ struct TauPoles{S<:Statistics,K<:AbstractKernel}
     end
 end
 
-function (tp::TauPoles)(τ::Vector{<:Real})
+(tp::TauPoles)(τ::Real) = vec(tp([τ]))
+function (tp::TauPoles)(τ::AbstractVector{<:Real})
     for τ in τ
         0 ≤ τ ≤ tp.β ||
-            throw(DomainError(τ, "τ must be in [0, β], found $τ outside of [0, $(tp.β)]]"))
+            throw(DomainError(τ, "τ must be in [0, β], found $τ outside of [0, $(tp.β)]"))
     end
 
     x = reshape(2τ ./ tp.β .- 1, (1, :))

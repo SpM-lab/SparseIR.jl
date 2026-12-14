@@ -66,13 +66,13 @@ accordingly.
 struct MatsubaraFreq{S<:Statistics} <: Number
     n::Int
 
-    MatsubaraFreq(stat::Statistics, n::Integer) = new{typeof(stat)}(n)
-
     function MatsubaraFreq{S}(n::Integer) where {S<:Statistics}
         allowed(S, n) || throw(DomainError(n, "Frequency $(n)π/β is not $S"))
         return new{S}(n)
     end
 end
+
+MatsubaraFreq(stat::Statistics, n::Integer) = MatsubaraFreq{typeof(stat)}(n)
 
 const BosonicFreq   = MatsubaraFreq{Bosonic}
 const FermionicFreq = MatsubaraFreq{Fermionic}

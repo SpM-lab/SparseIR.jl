@@ -52,7 +52,7 @@ end
     for stat in (Fermionic(), Bosonic()),
         Λ in (10, 42, 10_000)
 
-        basis = FiniteTempBasis(stat, 4, Λ; sve_result=CommonTestData.sve_logistic[Λ])
+        basis = FiniteTempBasis(stat, 4, Λ / 4; sve_result=CommonTestData.sve_logistic[Λ])
         @test 0 < SparseIR.accuracy(basis) ⪅ last(SparseIR.significance(basis))
         @test isone(first(SparseIR.significance(basis)))
         @test SparseIR.accuracy(basis) ⪅ last(basis.s) / first(basis.s)
@@ -89,6 +89,10 @@ Expect singular values and basis functions for large l to have lower precision
 than the cutoff.""") SparseIR.choose_accuracy(1e-10, Float64)
 
         @test SparseIR.choose_accuracy(1e-6, Float64) == (1.0e-6, Float64, :default)
+
+        # only the warning: the strategy does not apply to Float64x2, and eps prints short
+        @test_logs (:warn, r"below √ε with ε = 4.930380657631324e-32\.") SparseIR.SVEResult(
+            LogisticKernel(1.0); ε=1e-20, Twork=SparseIR.Float64x2)
 
         @test SparseIR.choose_accuracy(1e-6, Float64, :auto) ==
               (1.0e-6, Float64, :default)
