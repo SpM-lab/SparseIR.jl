@@ -38,7 +38,7 @@ end
 
 Regularized bosonic analytical continuation kernel.
 
-In dimensionless variables ``x = 2 τ/β - 1``, ``y = β ω/Λ``, the fermionic
+In dimensionless variables ``x = 2 τ/β - 1``, ``y = β ω/Λ``, the bosonic
 integral kernel is a function on ``[-1, 1] × [-1, 1]``:
 ```math
     K(x, y) = y \frac{e^{-Λ y (x + 1) / 2}}{e^{-Λ y} - 1}
@@ -118,7 +118,7 @@ end
 
 Bosonic analytical continuation kernel, odd.
 
-In dimensionless variables ``x = 2 τ / β - 1``, ``y = β ω / Λ``, the fermionic
+In dimensionless variables ``x = 2 τ / β - 1``, ``y = β ω / Λ``, the bosonic
 integral kernel is a function on ``[-1, 1] × [-1, 1]``:
 ```math
     K(x, y) = -y \frac{\sinh(Λ x y / 2)}{\sinh(Λ y / 2)}

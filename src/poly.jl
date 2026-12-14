@@ -29,7 +29,8 @@ struct PiecewiseLegendrePoly <: Function
             norms::AbstractVector)
         !any(isnan, data) || error("data contains NaN")
         issorted(knots) || error("knots must be monotonically increasing")
-        atol = 4eps(maximum(abs, knots))  # rounding of knot differences (tiny segments at τ ≈ β)
+        # rounding of knot differences (tiny segments at τ ≈ β)
+        atol = 4eps(maximum(abs, knots))
         @inbounds for i in eachindex(Δx)
             isapprox(Δx[i], knots[i + 1] - knots[i]; rtol=sqrt(eps()), atol) ||
                 error("Δx must work with knots")
@@ -239,9 +240,13 @@ symm(polys::PiecewiseLegendrePolyVector) = map(symm, polys)
 data(polys::PiecewiseLegendrePolyVector) = stack(poly.data for poly in polys)
 
 (polys::PiecewiseLegendrePolyVector)(x) = [poly(x) for poly in polys]
-(polys::PiecewiseLegendrePolyVector)(x::AbstractArray) = [poly(xi) for poly in polys, xi in x]
+function (polys::PiecewiseLegendrePolyVector)(x::AbstractArray)
+    [poly(xi) for poly in polys, xi in x]
+end
 
-overlap(polys::PiecewiseLegendrePolyVector, f::F; kwargs...) where {F} = overlap.(polys, f; kwargs...)
+function overlap(polys::PiecewiseLegendrePolyVector, f::F; kwargs...) where {F}
+    overlap.(polys, f; kwargs...)
+end
 
 #########################
 ## PiecewiseLegendreFT ##
@@ -252,7 +257,7 @@ overlap(polys::PiecewiseLegendrePolyVector, f::F; kwargs...) where {F} = overlap
 
 Model from a high-frequency series expansion::
 
-    A(iω) == sum(A[n] / (iω)^(n+1) for n in 1:N)
+    A(iω) == sum(A[n] / (iω)^n for n in 1:N)
 
 where ``iω == i * π/2 * wn`` is a reduced imaginary frequency, i.e.,
 ``wn`` is an odd/even number for fermionic/bosonic frequencies.
@@ -274,9 +279,9 @@ function is defined as:
 
         p̂(n) == ∫ dx exp(im * π * n * x / (xmax - xmin)) p(x)
 
-The polynomial is continued either periodically (`freq=:even`), in which
-case `n` must be even, or antiperiodically (`freq=:odd`), in which case
-`n` must be odd.
+The polynomial is continued periodically for bosonic statistics, in which
+case `n` must be even, or antiperiodically for fermionic statistics, in which
+case `n` must be odd.
 """
 struct PiecewiseLegendreFT{S<:Statistics} <: Function
     poly    :: PiecewiseLegendrePoly
@@ -344,8 +349,11 @@ end
 (polyFT::PiecewiseLegendreFT)(n::Integer) = polyFT(MatsubaraFreq(n))
 (polyFT::PiecewiseLegendreFTVector)(n::Integer) = polyFT(MatsubaraFreq(n))
 (polyFT::PiecewiseLegendreFT)(n::AbstractArray) = polyFT.(n)
-# all functions at once per frequency: they share the Fourier integrals of the Legendre polynomials
-(polyFTs::PiecewiseLegendreFTVector)(n::AbstractArray) = stack(polyFTs, n)::Array{ComplexF64}
+# all functions at once per frequency: they share the Fourier integrals of the Legendre
+# polynomials
+function (polyFTs::PiecewiseLegendreFTVector)(n::AbstractArray)
+    stack(polyFTs, n)::Array{ComplexF64}
+end
 
 """
     giw(polyFT, wn)

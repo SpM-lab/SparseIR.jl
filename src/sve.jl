@@ -23,9 +23,9 @@ be reconstructed from the singular vectors `u` and `v` as follows:
 [1] P. Hansen, Discrete Inverse Problems, Ch. 3.1
 """
 struct SamplingSVE{T<:AbstractFloat,K<:AbstractKernel} <: AbstractSVE
-    kernel      :: K
-    ε           :: Float64
-    n_gauss     :: Int
+    kernel  :: K
+    ε       :: Float64
+    n_gauss :: Int
 
     rule    :: Rule{T}
     segs_x  :: Vector{T}
@@ -71,10 +71,10 @@ Chebyshev system [1], then even and odd basis functions alternate.
 """
 struct CentrosymmSVE{K<:AbstractKernel,SVEEVEN<:AbstractSVE,SVEODD<:AbstractSVE} <:
        AbstractSVE
-    kernel      :: K
-    ε           :: Float64
-    even        :: SVEEVEN
-    odd         :: SVEODD
+    kernel :: K
+    ε      :: Float64
+    even   :: SVEEVEN
+    odd    :: SVEODD
 end
 
 function CentrosymmSVE(kernel, ε, ::Type{T}; InnerSVE=SamplingSVE,
@@ -95,9 +95,9 @@ end
 
 """
     SVEResult(kernel::AbstractKernel;
-        Twork=nothing, ε=nothing, lmax=typemax(Int),
+        Twork=nothing, cutoff=nothing, ε=nothing, lmax=typemax(Int),
         n_gauss=nothing, svd_strat=:auto,
-        sve_strat=iscentrosymmetric(kernel) ? CentrosymmSVE : SamplingSVE
+        SVEstrat=iscentrosymmetric(kernel) ? CentrosymmSVE : SamplingSVE
     )
 
 Perform truncated singular value expansion of a kernel.
@@ -118,31 +118,23 @@ using a collocation).
 
 # Arguments
 
-  - `K::AbstractKernel`: Integral kernel to take SVE from.
-
-  - `ε::Real`: Accuracy target for the basis: attempt to have singular values down
-    to a relative magnitude of `ε`, and have each singular value
-    and singular vector be accurate to `ε`. A `Twork` with
-    a machine epsilon of `ε^2` or lower is required to satisfy
-    this. Defaults to `2.2e-16` if xprec is available, and `1.5e-8`
+  - `kernel::AbstractKernel`: Integral kernel to take the SVE of.
+  - `ε::Real`: Accuracy target in (0, 1): the singular values down to `ε` relative to the
+    largest one, and their singular functions, are to be accurate. Defaults to
+    `√eps(Twork)`, which is `2.2e-16` for the default `Twork`.
+  - `Twork`: Working type. By default `Float64` for `ε ≥ 1e-7` (unless the kernel's
+    segments are so narrow that Float64 rounding would exceed `ε/10`), and `Float64x2`
     otherwise.
-  - `cutoff::Real`: Relative cutoff for the singular values. A `Twork` with
-    machine epsilon of `cutoff` is required to satisfy this.
-    Defaults to a small multiple of the machine epsilon.
-
-    Note that `cutoff` and `ε` serve distinct purposes. `cutoff`
-    represents the accuracy to which the kernel is reproduced, whereas
-    `ε` is the accuracy to which the singular values and vectors
-    are guaranteed.
-  - `lmax::Integer`: Maximum basis size. If given, only at most the `lmax` most
-    significant singular values and associated singular functions are returned.
-  - `n_gauss (int): Order of Legendre polynomials. Defaults to kernel hinted value.
-  - `Twork``: Working data type. Defaults to a data type with machine epsilon of at  most `ε^2`and at most `cutoff`, or otherwise most accurate data type available.
-  - `sve_strat::AbstractSVE`: SVE to SVD translation strategy. Defaults to `SamplingSVE`,
-    optionally wrapped inside of a `CentrosymmSVE` if the kernel is centrosymmetric.
-  - `svd_strat` ('fast' or 'default' or 'accurate'): SVD solver. Defaults to fast
-    (ID/RRQR) based solution when accuracy goals are moderate, and more accurate
-    Jacobi-based algorithm otherwise.
+  - `cutoff::Real`: Relative cutoff of the singular values kept. Defaults to
+    `2eps(Twork)`. `cutoff` is the accuracy to which the kernel is reproduced, `ε`
+    the accuracy of the singular values and functions.
+  - `lmax::Integer`: At most the `lmax` largest singular values are kept.
+  - `n_gauss::Integer`: Number of Gauss points per segment. Defaults to the kernel's hint.
+  - `SVEstrat`: SVE to SVD translation strategy: `SamplingSVE`, wrapped in a
+    `CentrosymmSVE` if the kernel is centrosymmetric.
+  - `svd_strat`: SVD of the Float64 blocks: `:default` (truncated SVD) or `:accurate`
+    (full SVD by QR iteration, chosen if `ε < √eps(Twork)`). Float64x2 blocks always
+    use adaptive cross approximation.
 
 Returns:
 An `SVEResult` containing the truncated singular value expansion.
@@ -332,8 +324,9 @@ end
 # compile Float64x2 arithmetic.
 const SQRT_EPS_TMAX = Float64(sqrt(eps(T_MAX)))
 
-# Smallest ε computed in Float64. A Float64 SVD perturbs the singular functions with s/s₀ ≈ ε by
-# about eps(Float64)/ε, which equals ε at √eps(Float64); from 1e-7 on it stays below ε/10.
+# Smallest ε computed in Float64. A Float64 SVD perturbs the singular functions with
+# s/s₀ ≈ ε by about eps(Float64)/ε, which equals ε at √eps(Float64); from 1e-7 on it stays
+# below ε/10.
 const MIN_FLOAT64_ε = 1e-7
 
 function choose_accuracy(ε, ::Nothing)

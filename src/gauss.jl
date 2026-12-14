@@ -24,7 +24,7 @@ struct Rule{T<:AbstractFloat}
         for xx in x
             a ≤ xx ≤ b || error("all x must be in [a, b], found $xx outside of [$a, $b]")
         end
-        issorted(x) || error("x must be strictly increasing")
+        issorted(x) || error("x must be sorted")
         length(x) == length(w) ||
             throw(DimensionMismatch("x and w must have the same length"))
         return new{T}(x, w, a, b, x_forward, x_backward)

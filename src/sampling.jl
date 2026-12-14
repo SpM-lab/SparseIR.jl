@@ -177,7 +177,8 @@ Like [`fit`](@ref), but write the result to `buffer`.
 Use `dim = 1` or `dim = N` to avoid allocating large temporary arrays internally.
 The length of `workarr` cannot be smaller than [`SparseIR.workarrlength`](@ref)`(smpl, al)`.
 """
-function fit!(buffer::AbstractArray{S,N}, smpl::AbstractSampling, al::AbstractArray{T,N}; dim=1,
+function fit!(
+        buffer::AbstractArray{S,N}, smpl::AbstractSampling, al::AbstractArray{T,N}; dim=1,
         workarr::Vector{S}=Vector{S}(undef, workarrlength(smpl, al; dim))) where {S,T,N}
     resultsize = ntuple(j -> j == dim ? size(smpl.matrix, 2) : size(al, j), N)
     if size(buffer) ≠ resultsize

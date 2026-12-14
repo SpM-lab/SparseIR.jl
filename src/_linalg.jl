@@ -139,10 +139,11 @@ cross approximation (ACA), as in sparse-ir-rs (sparse-ir-sve/src/aca.rs).
 Partial-pivot ACA builds `A ≈ U_a V_aᵀ` from `O(k)` rows and columns of `A`, in
 `O(k²(m + n))` instead of the `O(k m n)` of [`tsvd`](@ref) on the formed matrix,
 which suits the smooth kernel matrices of the SVE. The factors are recompressed
-by two thin QRs and the SVD of the small `k × k` middle matrix, and singular
-values below `rtol * s[1]` are dropped. ACA has no a-priori error bound, so
-`rtol` must be well below the accuracy needed. If ACA does not converge, the
-result is that of [`tsvd`](@ref) on the formed matrix.
+by QRs of both (Cholesky QR where accurate enough, else Householder) and the SVD
+of the small `k × k` middle matrix, and singular values below `rtol * s[1]` are
+dropped. ACA has no a-priori error bound, so `rtol` must be well below the
+accuracy needed. If ACA does not converge, the result is that of [`tsvd`](@ref)
+on the formed matrix.
 """
 function tsvd_aca(entry, ::Type{T}, m::Integer, n::Integer; rtol=2eps(T)) where {T}
     factors = aca(entry, T, m, n, rtol, false)
@@ -247,12 +248,12 @@ function next_pivot_row(used, u)
     return free[argmax(abs.(u[free]))]
 end
 
-# SVD of U_a V_aᵀ = Q_u (R_u R_vᵀ) Q_vᵀ from the SVD of the small middle matrix
-# SVD of Ua * Va' (the ACA factors), as in sparse-ir-rs (sparse-ir-sve src/aca.rs): by Cholesky QR of
-# the factors where that keeps orthogonality to MAX_CHOLESKY_QR_LOSS (only in Float64x2), else by
-# Householder QR. With the columns scaled to unit norm, Ua = Ũ Du and Va = Ṽ Dv, and the Cholesky
-# factors Ũ'Ũ = Ru'Ru, Ṽ'Ṽ = Rv'Rv, Qu = Ũ Ru⁻¹ is orthonormal to κ(Ũ)² eps (Yamamoto et al., ETNA 44,
-# 2015) and Ua Va' = Qu (Ru Du Dv Rv') Qv': matrix products instead of two Householder QRs.
+# SVD of Ua * Va' (the ACA factors), as in sparse-ir-rs (sparse-ir-sve src/aca.rs): by
+# Cholesky QR of the factors where that keeps orthogonality to MAX_CHOLESKY_QR_LOSS (only
+# in Float64x2), else by Householder QR. With the columns scaled to unit norm, Ua = Ũ Du
+# and Va = Ṽ Dv, and the Cholesky factors Ũ'Ũ = Ru'Ru, Ṽ'Ṽ = Rv'Rv, Qu = Ũ Ru⁻¹ is
+# orthonormal to κ(Ũ)² eps (Yamamoto et al., ETNA 44, 2015) and
+# Ua Va' = Qu (Ru Du Dv Rv') Qv': matrix products instead of two Householder QRs.
 const MAX_CHOLESKY_QR_LOSS = 1e-20
 
 function recompress(Ua, Va, rtol)
@@ -271,8 +272,8 @@ function recompress(Ua, Va, rtol)
     return U, F.S[1:rank], V
 end
 
-
-# Unit-norm columns Ũ = A D⁻¹ and the Cholesky factor R of Ũ'Ũ, if κ(R)² eps ≤ MAX_CHOLESKY_QR_LOSS
+# Unit-norm columns Ũ = A D⁻¹ and the Cholesky factor R of Ũ'Ũ,
+# if κ(R)² eps ≤ MAX_CHOLESKY_QR_LOSS
 function cholesky_factor(A::AbstractMatrix{T}) where {T}
     d = [norm(c) for c in eachcol(A)]
     any(iszero, d) && return nothing
@@ -281,7 +282,8 @@ function cholesky_factor(A::AbstractMatrix{T}) where {T}
     issuccess(C) || return nothing
     R = C.U
     sv = svdvals(Float64.(Matrix(R)))
-    all(isfinite, sv) && (sv[1] / sv[end])^2 * Float64(eps(T)) ≤ MAX_CHOLESKY_QR_LOSS || return nothing
+    all(isfinite, sv) && (sv[1] / sv[end])^2 * Float64(eps(T)) ≤ MAX_CHOLESKY_QR_LOSS ||
+        return nothing
     return Ũ, d, R
 end
 
