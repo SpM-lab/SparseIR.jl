@@ -424,26 +424,6 @@ sve_hints(kernel::RegularizedBoseKernel, ε) = SVEHintsRegularizedBose(kernel, �
 sve_hints(kernel::AbstractReducedKernel, ε) = SVEHintsReduced(sve_hints(kernel.inner, ε))
 
 """
-    nsvals(hints)
-
-Upper bound for number of singular values.
-
-Upper bound on the number of singular values above the given threshold, i.e. where
-`s[l] ≥ ε * first(s)`.
-"""
-function nsvals(hints::SVEHintsLogistic)
-    log10_Λ = max(1, log10(hints.kernel.Λ))
-    return round(Int, (25 + log10_Λ) * log10_Λ)
-end
-function nsvals(hints::SVEHintsRegularizedBose)
-    log10_Λ = max(1, log10(hints.kernel.Λ))
-    return round(Int, 28 * log10_Λ)
-end
-function nsvals(hints::SVEHintsReduced)
-    return (nsvals(hints.inner_hints) + 1) ÷ 2
-end
-
-"""
     ngauss(hints)
 
 Gauss-Legendre order to use to guarantee accuracy.

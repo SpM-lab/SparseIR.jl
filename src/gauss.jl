@@ -46,15 +46,6 @@ function reseat(rule::Rule, a, b)
 end
 
 """
-    scale(rule, factor)
-
-Scale weights by `factor`.
-"""
-function scale(rule, factor)
-    Rule(rule.x, rule.w * factor, rule.a, rule.b, rule.x_forward, rule.x_backward)
-end
-
-"""
     piecewise(rule, edges)
 
 Piecewise quadrature with the same quadrature rule, but scaled.

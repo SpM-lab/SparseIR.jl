@@ -26,7 +26,6 @@ struct SamplingSVE{T<:AbstractFloat,K<:AbstractKernel} <: AbstractSVE
     kernel      :: K
     ε           :: Float64
     n_gauss     :: Int
-    nsvals_hint :: Int
 
     rule    :: Rule{T}
     segs_x  :: Vector{T}
@@ -42,8 +41,7 @@ function SamplingSVE(kernel, ε, (::Type{T})=Float64; n_gauss=nothing) where {T}
     segs_x, segs_y = segments_x(sve_hints_, T), segments_y(sve_hints_, T)
     gauss_x, gauss_y = piecewise(rule, segs_x), piecewise(rule, segs_y)
 
-    return SamplingSVE(kernel, ε, n_gauss, nsvals(sve_hints_),
-        rule, segs_x, segs_y, gauss_x, gauss_y)
+    return SamplingSVE(kernel, ε, n_gauss, rule, segs_x, segs_y, gauss_x, gauss_y)
 end
 
 """
@@ -77,14 +75,13 @@ struct CentrosymmSVE{K<:AbstractKernel,SVEEVEN<:AbstractSVE,SVEODD<:AbstractSVE}
     ε           :: Float64
     even        :: SVEEVEN
     odd         :: SVEODD
-    nsvals_hint :: Int
 end
 
 function CentrosymmSVE(kernel, ε, ::Type{T}; InnerSVE=SamplingSVE,
         n_gauss=nothing) where {T}
     even = InnerSVE(get_symmetrized(kernel, +1), ε, T; n_gauss)
     odd = InnerSVE(get_symmetrized(kernel, -1), ε, T; n_gauss)
-    return CentrosymmSVE(kernel, ε, even, odd, max(even.nsvals_hint, odd.nsvals_hint))
+    return CentrosymmSVE(kernel, ε, even, odd)
 end
 
 struct SVEResult{K}

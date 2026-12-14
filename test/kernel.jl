@@ -47,7 +47,6 @@ end
 
     K = RegularizedBoseKernel(99)
     hints = SparseIR.sve_hints(K, 1e-6)
-    @test SparseIR.nsvals(hints) == 56
     @test SparseIR.ngauss(hints) == 10
     @test SparseIR.ypower(K) == 1
     @test SparseIR.ypower(SparseIR.get_symmetrized(K, -1)) == 1

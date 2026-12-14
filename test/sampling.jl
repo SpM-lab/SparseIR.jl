@@ -201,7 +201,7 @@ end
 
 @testitem "frequency range" begin
     basis = FiniteTempBasis{Fermionic}(3, 3, 1e-6)
-    freqrange = SparseIR.frequency_range(12)
+    freqrange = FermionicFreq(-11):FermionicFreq(11)
     smpl = MatsubaraSampling(basis; sampling_points=freqrange)
     @test sampling_points(smpl) !== freqrange
     @test sampling_points(smpl) == freqrange

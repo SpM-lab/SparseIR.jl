@@ -123,7 +123,7 @@ end
 
 Find all roots of the piecewise polynomial `poly`.
 """
-function roots(poly::PiecewiseLegendrePoly; tol=1e-10, alpha=Val(2))
+function roots(poly::PiecewiseLegendrePoly; alpha=Val(2))
     grid = knots(poly)
     grid = refine_grid(grid, alpha)
     return find_all(poly, grid)
@@ -514,15 +514,4 @@ Compute the following phase factor in a stable way:
 function phase_stable(poly, wn::Integer)
     xmid_diff, extra_shift = shift_xmid(knots(poly), Δx(poly))
     @. im^mod(wn * (extra_shift + 1), 4) * cispi(wn * xmid_diff / 2)
-end
-
-function phase_stable(poly, wn)
-    xmid_diff, extra_shift = shift_xmid(knots(poly), Δx(poly))
-
-    delta_wn, wn = modf(wn)
-    wn = trunc(Int, wn)
-    shift_arg = wn * xmid_diff
-    @. shift_arg += delta_wn * (extra_shift + xmid_diff)
-
-    return @. im^mod(wn * (extra_shift + 1), 4) * cispi(shift_arg / 2)
 end
