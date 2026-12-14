@@ -97,6 +97,13 @@ than the cutoff.""") SparseIR.choose_accuracy(1e-10, Float64)
     end
 end
 
+@testitem "Float64x2 where Float64 segments are too narrow" begin
+    # RegularizedBoseKernel at large Λ has segments of width ~3e-9 in y: Float64 would be off
+    # by ~0.2ε near ω = 0, so the SVE is done in Float64x2 although ε ≥ 1e-7
+    k, ε = RegularizedBoseKernel(3e5), 1e-7
+    @test SparseIR.SVEResult(k; ε).s == SparseIR.SVEResult(k; ε, Twork=SparseIR.Float64x2).s
+end
+
 @testitem "truncate" begin
     sve = SparseIR.CentrosymmSVE(LogisticKernel(5), 1e-6, Float64)
 

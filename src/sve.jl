@@ -155,6 +155,12 @@ function SVEResult(kernel::AbstractKernel;
         n_gauss=nothing, svd_strat=:auto,
         SVEstrat=iscentrosymmetric(kernel) ? CentrosymmSVE : SamplingSVE)
     safe_ε, Twork_actual, svd_strat = choose_accuracy(ε, Twork, svd_strat)
+    # In Float64, rounding errors in the singular functions grow to about 6e-17/Δy in the
+    # narrowest segments Δy in y (large Λ, around ω = 0); keep them below ε/10.
+    if isnothing(Twork) && Twork_actual === Float64 &&
+       safe_ε * minimum(diff(segments_y(sve_hints(kernel, safe_ε)))) < 6e-16
+        Twork_actual = T_MAX
+    end
     # The working type is only known at runtime. The barrier stops inference from
     # also compiling the whole SVE for an abstract working type; the dynamic call
     # compiles it once for the concrete one.
