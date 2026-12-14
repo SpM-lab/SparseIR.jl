@@ -72,6 +72,8 @@ end
         @test SparseIR.choose_accuracy(1e-6, nothing) == (1.0e-6, Float64, :default)
         @test SparseIR.choose_accuracy(1e-8, nothing) ==
               (1.0e-8, SparseIR.Float64x2, :default)
+        @test SparseIR.choose_accuracy(5e-8, nothing) ==
+              (5.0e-8, SparseIR.Float64x2, :default)
 
         @test SparseIR.choose_accuracy(1e-20, nothing) ==
               (1.0e-20, SparseIR.Float64x2, :default)

@@ -330,8 +330,12 @@ end
 # compile Float64x2 arithmetic.
 const SQRT_EPS_TMAX = Float64(sqrt(eps(T_MAX)))
 
+# Smallest ε computed in Float64. A Float64 SVD perturbs the singular functions with s/s₀ ≈ ε by
+# about eps(Float64)/ε, which equals ε at √eps(Float64); from 1e-7 on it stays below ε/10.
+const MIN_FLOAT64_ε = 1e-7
+
 function choose_accuracy(ε, ::Nothing)
-    if ε ≥ sqrt(eps(Float64))
+    if ε ≥ MIN_FLOAT64_ε
         return ε, Float64, :default
     else
         if ε < SQRT_EPS_TMAX
