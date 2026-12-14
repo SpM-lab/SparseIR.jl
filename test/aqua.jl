@@ -1,7 +1,7 @@
 @testitem "Aqua.jl" begin
     using Aqua
 
-    Aqua.test_all(SparseIR; piracies=false, ambiguities=false)
+    Aqua.test_all(SparseIR; ambiguities=false)
 end
 
 @testitem "method ambiguities" begin

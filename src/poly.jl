@@ -29,7 +29,8 @@ struct PiecewiseLegendrePoly <: Function
             norms::AbstractVector)
         !any(isnan, data) || error("data contains NaN")
         issorted(knots) || error("knots must be monotonically increasing")
-        atol = 4eps(maximum(abs, knots))  # rounding of knot differences (tiny segments at τ ≈ β)
+        # rounding of knot differences (tiny segments at τ ≈ β)
+        atol = 4eps(maximum(abs, knots))
         @inbounds for i in eachindex(Δx)
             isapprox(Δx[i], knots[i + 1] - knots[i]; rtol=sqrt(eps()), atol) ||
                 error("Δx must work with knots")
@@ -123,7 +124,7 @@ end
 
 Find all roots of the piecewise polynomial `poly`.
 """
-function roots(poly::PiecewiseLegendrePoly; tol=1e-10, alpha=Val(2))
+function roots(poly::PiecewiseLegendrePoly; alpha=Val(2))
     grid = knots(poly)
     grid = refine_grid(grid, alpha)
     return find_all(poly, grid)
@@ -240,13 +241,11 @@ data(polys::PiecewiseLegendrePolyVector) = stack(poly.data for poly in polys)
 
 (polys::PiecewiseLegendrePolyVector)(x) = [poly(x) for poly in polys]
 function (polys::PiecewiseLegendrePolyVector)(x::AbstractArray)
-    reshape(mapreduce(polys, vcat, x; init=Float64[]), (length(polys), size(x)...))
+    [poly(xi) for poly in polys, xi in x]
 end
 
-# Backward compatibility
-function overlap(polys::PiecewiseLegendrePolyVector, f::F; rtol=eps(),
-        return_error=false) where {F}
-    overlap.(polys, f; rtol, return_error)
+function overlap(polys::PiecewiseLegendrePolyVector, f::F; kwargs...) where {F}
+    overlap.(polys, f; kwargs...)
 end
 
 #########################
@@ -258,7 +257,7 @@ end
 
 Model from a high-frequency series expansion::
 
-    A(iω) == sum(A[n] / (iω)^(n+1) for n in 1:N)
+    A(iω) == sum(A[n] / (iω)^n for n in 1:N)
 
 where ``iω == i * π/2 * wn`` is a reduced imaginary frequency, i.e.,
 ``wn`` is an odd/even number for fermionic/bosonic frequencies.
@@ -280,9 +279,9 @@ function is defined as:
 
         p̂(n) == ∫ dx exp(im * π * n * x / (xmax - xmin)) p(x)
 
-The polynomial is continued either periodically (`freq=:even`), in which
-case `n` must be even, or antiperiodically (`freq=:odd`), in which case
-`n` must be odd.
+The polynomial is continued periodically for bosonic statistics, in which
+case `n` must be even, or antiperiodically for fermionic statistics, in which
+case `n` must be odd.
 """
 struct PiecewiseLegendreFT{S<:Statistics} <: Function
     poly    :: PiecewiseLegendrePoly
@@ -350,8 +349,10 @@ end
 (polyFT::PiecewiseLegendreFT)(n::Integer) = polyFT(MatsubaraFreq(n))
 (polyFT::PiecewiseLegendreFTVector)(n::Integer) = polyFT(MatsubaraFreq(n))
 (polyFT::PiecewiseLegendreFT)(n::AbstractArray) = polyFT.(n)
+# all functions at once per frequency: they share the Fourier integrals of the Legendre
+# polynomials
 function (polyFTs::PiecewiseLegendreFTVector)(n::AbstractArray)
-    reshape(mapreduce(polyFTs, vcat, n)::Vector{ComplexF64}, (length(polyFTs), size(n)...))
+    stack(polyFTs, n)::Array{ComplexF64}
 end
 
 """
@@ -521,15 +522,4 @@ Compute the following phase factor in a stable way:
 function phase_stable(poly, wn::Integer)
     xmid_diff, extra_shift = shift_xmid(knots(poly), Δx(poly))
     @. im^mod(wn * (extra_shift + 1), 4) * cispi(wn * xmid_diff / 2)
-end
-
-function phase_stable(poly, wn)
-    xmid_diff, extra_shift = shift_xmid(knots(poly), Δx(poly))
-
-    delta_wn, wn = modf(wn)
-    wn = trunc(Int, wn)
-    shift_arg = wn * xmid_diff
-    @. shift_arg += delta_wn * (extra_shift + xmid_diff)
-
-    return @. im^mod(wn * (extra_shift + 1), 4) * cispi(shift_arg / 2)
 end

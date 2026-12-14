@@ -55,6 +55,7 @@ end
 @testitem "freqinvalid" begin
     @test_throws ArgumentError BosonicFreq(2)==2
     @test_throws ArgumentError FermionicFreq(1)-1
+    @test_throws DomainError MatsubaraFreq(Fermionic(), 2)
 end
 
 @testitem "unit tests" begin

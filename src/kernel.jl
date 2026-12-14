@@ -26,7 +26,7 @@ where the weight function is given by
 struct LogisticKernel <: AbstractKernel
     Λ::Float64
     function LogisticKernel(Λ)
-        Λ ≥ 0 || throw(DomainError(Λ, "Kernel cutoff Λ must be non-negative"))
+        0 < Λ < Inf || throw(DomainError(Λ, "Kernel cutoff Λ must be positive and finite"))
         return new(Λ)
     end
 end
@@ -38,7 +38,7 @@ end
 
 Regularized bosonic analytical continuation kernel.
 
-In dimensionless variables ``x = 2 τ/β - 1``, ``y = β ω/Λ``, the fermionic
+In dimensionless variables ``x = 2 τ/β - 1``, ``y = β ω/Λ``, the bosonic
 integral kernel is a function on ``[-1, 1] × [-1, 1]``:
 ```math
     K(x, y) = y \frac{e^{-Λ y (x + 1) / 2}}{e^{-Λ y} - 1}
@@ -48,7 +48,7 @@ Care has to be taken in evaluating this expression around ``y = 0``.
 struct RegularizedBoseKernel <: AbstractKernel
     Λ::Float64
     function RegularizedBoseKernel(Λ)
-        Λ ≥ 0 || throw(DomainError(Λ, "Kernel cutoff Λ must be non-negative"))
+        0 < Λ < Inf || throw(DomainError(Λ, "Kernel cutoff Λ must be positive and finite"))
         return new(Λ)
     end
 end
@@ -118,7 +118,7 @@ end
 
 Bosonic analytical continuation kernel, odd.
 
-In dimensionless variables ``x = 2 τ / β - 1``, ``y = β ω / Λ``, the fermionic
+In dimensionless variables ``x = 2 τ / β - 1``, ``y = β ω / Λ``, the bosonic
 integral kernel is a function on ``[-1, 1] × [-1, 1]``:
 ```math
     K(x, y) = -y \frac{\sinh(Λ x y / 2)}{\sinh(Λ y / 2)}
@@ -186,7 +186,7 @@ function compute(kernel::RegularizedBoseKernel, u₊, u₋, v::T) where {T}
     # it has a singularity at v=0, which can be cured by treating that case
     # separately. Secondly, the denominator loses precision around 0 since
     # exp(v) = 1 + v + ..., which can be avoided using expm1(...)
-    denom = absv ≥ 1e-200 ? absv / expm1(-absv) : -one(absv)
+    denom = absv ≥ 1e-200 ? absv / _expm1(-absv) : -one(absv)
     return -1 / T(kernel.Λ) * enum * denom
 end
 
@@ -201,7 +201,7 @@ the approximate position of roots of a high-order singular function in ``x``.
 function segments_x(hints::SVEHintsLogistic, (::Type{T})=Float64) where {T}
     nzeros = max(round(Int, 15 * log10(hints.kernel.Λ)), 1)
     temp = T(0.143) * range(0; length=nzeros)
-    diffs = @. inv(cosh(temp))
+    diffs = @. inv(_cosh(temp))
     zeros = cumsum(diffs)
     zeros ./= last(zeros)
     return T[-reverse(zeros); zero(T); zeros]
@@ -237,7 +237,7 @@ function segments_x(hints::SVEHintsRegularizedBose, (::Type{T})=Float64) where {
     # Somewhat less accurate...
     nzeros = max(round(Int, 15 * log10(hints.kernel.Λ)), 15)
     temp = T(0.18) * range(0; length=nzeros)
-    diffs = @. inv(cosh(temp))
+    diffs = @. inv(_cosh(temp))
     zeros = cumsum(diffs)
     zeros ./= last(zeros)
     return T[-reverse(zeros); zero(T); zeros]
@@ -369,7 +369,7 @@ function (kernel::LogisticKernelOdd)(x, y,
     xy_small = x * v_half < 1
     cosh_finite = v_half < 85
     if xy_small && cosh_finite
-        return -sinh(v_half * x) / cosh(v_half)
+        return -_sinh(v_half * x) / _cosh(v_half)
     else
         return callreduced(kernel, x, y, x₊, x₋)
     end
@@ -386,7 +386,7 @@ function (kernel::RegularizedBoseKernelOdd)(x, y,
     xy_small = xv_half < 1
     sinh_range = 1e-200 < v_half < 85
     if xy_small && sinh_range
-        return -y * sinh(xv_half) / sinh(v_half)
+        return -y * _sinh(xv_half) / _sinh(v_half)
     else
         return callreduced(kernel, x, y, x₊, x₋)
     end
@@ -424,26 +424,6 @@ sve_hints(kernel::RegularizedBoseKernel, ε) = SVEHintsRegularizedBose(kernel, �
 sve_hints(kernel::AbstractReducedKernel, ε) = SVEHintsReduced(sve_hints(kernel.inner, ε))
 
 """
-    nsvals(hints)
-
-Upper bound for number of singular values.
-
-Upper bound on the number of singular values above the given threshold, i.e. where
-`s[l] ≥ ε * first(s)`.
-"""
-function nsvals(hints::SVEHintsLogistic)
-    log10_Λ = max(1, log10(hints.kernel.Λ))
-    return round(Int, (25 + log10_Λ) * log10_Λ)
-end
-function nsvals(hints::SVEHintsRegularizedBose)
-    log10_Λ = max(1, log10(hints.kernel.Λ))
-    return round(Int, 28 * log10_Λ)
-end
-function nsvals(hints::SVEHintsReduced)
-    return (nsvals(hints.inner_hints) + 1) ÷ 2
-end
-
-"""
     ngauss(hints)
 
 Gauss-Legendre order to use to guarantee accuracy.
@@ -474,6 +454,7 @@ expression for `abs(n) > conv_radius`. If `isinf(conv_radius)`, then
 the asymptotics are unused (the default).
 """
 function conv_radius end
+conv_radius(::AbstractKernel)              = Inf
 conv_radius(kernel::LogisticKernel)        = 40 * kernel.Λ
 conv_radius(kernel::RegularizedBoseKernel) = 40 * kernel.Λ
 conv_radius(kernel::AbstractReducedKernel) = conv_radius(kernel.inner)

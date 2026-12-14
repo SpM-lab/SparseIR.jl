@@ -60,7 +60,7 @@ Default sampling points on the imaginary frequency axis.
 # Arguments
 
   - `positive_only::Bool`: Only return non-negative frequencies. This is useful if the
-    object to be fitted is symmetric in Matsubura frequency, `ĝ(ω) == conj(ĝ(-ω))`,
+    object to be fitted is symmetric in Matsubara frequency, `ĝ(ω) == conj(ĝ(-ω))`,
     or, equivalently, real in imaginary time.
 """
 function default_matsubara_sampling_points end
@@ -76,7 +76,7 @@ statistics(::AbstractBasis{S}) where {S<:Statistics} = S()
     Λ(basis::AbstractBasis)
     lambda(basis::AbstractBasis)
 
-Basis cutoff parameter, `Λ = β * ωmax`, or None if not present
+Basis cutoff parameter, `Λ = β * ωmax`.
 """
 function Λ end
 const lambda = Λ
@@ -85,7 +85,7 @@ const lambda = Λ
     ωmax(basis::AbstractBasis)
     wmax(basis::AbstractBasis)
 
-Real frequency cutoff or `nothing` if unscaled basis.
+Real frequency cutoff.
 """
 function ωmax end
 const wmax = ωmax
@@ -94,7 +94,7 @@ const wmax = ωmax
     β(basis::AbstractBasis)
     beta(basis::AbstractBasis)
 
-Inverse temperature or `nothing` if unscaled basis.
+Inverse temperature.
 """
 β(basis::AbstractBasis) = basis.β
 const beta = β
@@ -114,7 +114,7 @@ iswellconditioned(::AbstractBasis) = true
 Integral kernel `K(x, y)`.
 
 Abstract base type for an integral kernel, i.e. a AbstractFloat binary function
-``K(x, y)`` used in a Fredhold integral equation of the first kind:
+``K(x, y)`` used in a Fredholm integral equation of the first kind:
 ```math
     u(x) = ∫ K(x, y) v(y) dy
 ```

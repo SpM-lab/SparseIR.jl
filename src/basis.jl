@@ -22,7 +22,7 @@ the variables.
     points `x`, you can call the function `u(x)`. To obtain a single
     basis function, a slice or a subset `l`, you can use `u[l]`.
 
-  - `uhat::PiecewiseLegendreFT`:
+  - `uhat::PiecewiseLegendreFTVector`:
     Set of IR basis functions on the Matsubara frequency (`wn`) axis.
     These objects are stored as a set of Bessel functions.
 
@@ -32,7 +32,7 @@ the variables.
     numbers for bosonic/fermionic objects. To obtain a single basis
     function, a slice or a subset `l`, you can use `uhat[l]`.
   - `s`: Vector of singular values of the continuation kernel
-  - `v::PiecewiseLegendrePoly`:
+  - `v::PiecewiseLegendrePolyVector`:
     Set of IR basis functions on the real frequency (`w`) axis.
     These functions are stored as piecewise Legendre polynomials.
 
@@ -67,8 +67,15 @@ end
 function FiniteTempBasis(statistics::Statistics, β::Real, ωmax::Real, ε=nothing;
         max_size=nothing, kernel=LogisticKernel(β * ωmax),
         sve_result=SVEResult(kernel; ε))
-    β > 0 || throw(DomainError(β, "Inverse temperature β must be positive"))
-    ωmax ≥ 0 || throw(DomainError(ωmax, "Frequency cutoff ωmax must be non-negative"))
+    0 < β < Inf ||
+        throw(DomainError(β, "Inverse temperature β must be positive and finite"))
+    0 < ωmax < Inf ||
+        throw(DomainError(ωmax, "Frequency cutoff ωmax must be positive and finite"))
+    isapprox(Λ(kernel), β * ωmax; rtol=1e-12) || throw(ArgumentError(
+        "kernel cutoff Λ = $(Λ(kernel)) does not match β ωmax = $(β * ωmax)"))
+    isapprox(Λ(sve_result.kernel), Λ(kernel); rtol=1e-12) || throw(ArgumentError(
+        "sve_result was computed for Λ = $(Λ(sve_result.kernel)), " *
+        "the kernel has Λ = $(Λ(kernel))"))
 
     u_, s_, v_ = part(sve_result; ε, max_size)
 
@@ -277,30 +284,3 @@ function range_to_length(range::UnitRange)
     isone(first(range)) || error("Range must start at 1.")
     return last(range)
 end
-
-# """
-#     evaluate(basis::FiniteTempBasis, a::Vector, τ::Real)
-
-# Compute ``\\sum_l a_l U_l(τ)``.
-# """
-# function evaluate(basis::FiniteTempBasis, a::Vector, τ::Real)
-#     length(basis.u) == length(a) || error("wrong number of coefficients")
-#     0 <= τ <= basis.β || error("τ is out of bounds")
-#     sum(zip(a, basis.u); init=zero(eltype(a))) do (aₗ, uₗ)
-#         aₗ * uₗ(τ)
-#     end
-# end
-
-# """
-#     evaluate(basis::FiniteTempBasis{S}, a::Vector, iω::MatsubaraFreq{S}) where {S}
-
-# Compute ``\\sum_l a_l \\hat{U}_l(iω)``.
-# """
-# function evaluate(basis::FiniteTempBasis{S}, a::Vector, iω::MatsubaraFreq{S}) where {S}
-#     length(basis.uhat) == length(a) || error("wrong number of coefficients")
-#     û_iω = basis.uhat(iω)
-#     û_iω .*= a
-#     sum(û_iω)
-# end
-
-# evaluate(basis::FiniteTempBasis, a::Vector, x::AbstractArray) = evaluate.(basis, Ref(a), x)

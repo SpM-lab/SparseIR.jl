@@ -11,13 +11,13 @@ and associated sparse-sampling objects.
   - basis_f::FiniteTempBasis: Fermion basis
   - basis_b::FiniteTempBasis: Boson basis
   - tau::Vector{Float64}: Sampling points in the imaginary-time domain
-  - wn_f::Vector{Int}: Sampling fermionic frequencies
-  - wn_b::Vector{Int}: Sampling bosonic frequencies
+  - wn_f::Vector{FermionicFreq}: Sampling fermionic frequencies
+  - wn_b::Vector{BosonicFreq}: Sampling bosonic frequencies
   - smpl_tau_f::TauSampling: Sparse sampling for tau & fermion
   - smpl_tau_b::TauSampling: Sparse sampling for tau & boson
   - smpl_wn_f::MatsubaraSampling: Sparse sampling for Matsubara frequency & fermion
   - smpl_wn_b::MatsubaraSampling: Sparse sampling for Matsubara frequency & boson
-  - sve_result::Tuple{PiecewiseLegendrePoly,Vector{Float64},PiecewiseLegendrePoly}: Results of SVE
+  - sve_result::SVEResult: Results of SVE
 
 # Getters
 

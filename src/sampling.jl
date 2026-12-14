@@ -149,8 +149,8 @@ Please use dim = 1 or N to avoid allocating large temporary arrays internally.
 function fit(smpl::AbstractSampling{S,Tmat}, al::AbstractArray{T,N};
         dim=1) where {S,Tmat,T,N}
     if size(smpl.matrix, 1) ≠ size(al, dim)
-        msg = "Number of rows (got $(size(smpl.matrix, 1))) "
-        "has to match al's size in dim (got $(size(al, dim)))."
+        msg = "Number of rows (got $(size(smpl.matrix, 1))) " *
+              "has to match al's size in dim (got $(size(al, dim)))."
         throw(DimensionMismatch(msg))
     end
     bufsize = ntuple(N) do d
@@ -170,14 +170,15 @@ function workarrlength(smpl::AbstractSampling, al::AbstractArray; dim=1)
 end
 
 """
-    fit!(buffer::Array{S,N}, smpl::AbstractSampling, al::Array{T,N}; 
+    fit!(buffer::AbstractArray{S,N}, smpl::AbstractSampling, al::AbstractArray{T,N};
         dim=1, workarr::Vector{S}) where {S,T,N}
 
 Like [`fit`](@ref), but write the result to `buffer`.
 Use `dim = 1` or `dim = N` to avoid allocating large temporary arrays internally.
 The length of `workarr` cannot be smaller than [`SparseIR.workarrlength`](@ref)`(smpl, al)`.
 """
-function fit!(buffer::Array{S,N}, smpl::AbstractSampling, al::Array{T,N}; dim=1,
+function fit!(
+        buffer::AbstractArray{S,N}, smpl::AbstractSampling, al::AbstractArray{T,N}; dim=1,
         workarr::Vector{S}=Vector{S}(undef, workarrlength(smpl, al; dim))) where {S,T,N}
     resultsize = ntuple(j -> j == dim ? size(smpl.matrix, 2) : size(al, j), N)
     if size(buffer) ≠ resultsize
@@ -266,7 +267,7 @@ function div_noalloc!(buffer::AbstractArray{S,N}, mat, arr::AbstractArray{T,N}, 
         flatarr    = reshape(arr, (size(arr, 1), :))
         flatbuffer = reshape(buffer, (size(buffer, 1), :))
         ldiv_noalloc!(flatbuffer, mat, flatarr, workarr)
-    elseif dim != N
+    elseif dim != N || mat isa SplitSVD  # SplitSVD has no right division
         # Move the target dim to the first position
         arr_perm    = movedim(arr, dim => 1)
         buffer_perm = movedim(buffer, dim => 1)
@@ -324,7 +325,7 @@ function SplitSVD(a::Matrix{<:Complex},
             AbstractMatrix{<:Real}})
     if any(iszero, s)
         nonzero = findall(!iszero, s)
-        u, s, v = u[:, nonzero], s[nonzero], v[nonzero, :]
+        u, s, v = u[:, nonzero], s[nonzero], v[:, nonzero]
     end
     ut = transpose(u)
     SplitSVD(a, real(ut), imag(ut), s, copy(v))
@@ -344,10 +345,6 @@ function ldiv_noalloc!(Y::AbstractMatrix, A::SplitSVD, B::AbstractMatrix, workar
     mul!(workarr_view, A.UimagT, imag(B), true, true)
     workarr_view ./= A.S
     return mul!(Y, A.V, workarr_view)
-end
-
-function rdiv_noalloc!(Y::AbstractMatrix, A::AbstractMatrix, B::SplitSVD, workarr)
-    error("not yet implemented")
 end
 
 function split_complex(mat::Matrix{<:Complex}; has_zero=false, svd_algo=svd)

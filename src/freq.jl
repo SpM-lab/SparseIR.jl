@@ -66,13 +66,13 @@ accordingly.
 struct MatsubaraFreq{S<:Statistics} <: Number
     n::Int
 
-    MatsubaraFreq(stat::Statistics, n::Integer) = new{typeof(stat)}(n)
-
     function MatsubaraFreq{S}(n::Integer) where {S<:Statistics}
         allowed(S, n) || throw(DomainError(n, "Frequency $(n)π/β is not $S"))
         return new{S}(n)
     end
 end
+
+MatsubaraFreq(stat::Statistics, n::Integer) = MatsubaraFreq{typeof(stat)}(n)
 
 const BosonicFreq   = MatsubaraFreq{Bosonic}
 const FermionicFreq = MatsubaraFreq{Fermionic}
@@ -170,9 +170,4 @@ end
 # Ranges may only consist of elements of a single type
 function Base.:(:)(start::MatsubaraFreq{S}, stop::MatsubaraFreq{S}) where {S}
     start:BosonicFreq(2):stop
-end
-
-function frequency_range(len::Integer)
-    len > 0 || throw(ArgumentError("Length must be positive"))
-    MatsubaraFreq(-(len - 1)):MatsubaraFreq(+(len - 1))
 end

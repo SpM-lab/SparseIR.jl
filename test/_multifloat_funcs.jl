@@ -13,32 +13,32 @@ end
 
 @testitem "type inference and stability" setup=[MultiFloatSetup] begin
     x = rand(xx)
-    @inferred sinh(x)
-    @inferred cosh(x)
+    @inferred SparseIR._sinh(x)
+    @inferred SparseIR._cosh(x)
 
-    @test sinh(x) isa SparseIR.Float64x2
-    @test cosh(x) isa SparseIR.Float64x2
+    @test SparseIR._sinh(x) isa SparseIR.Float64x2
+    @test SparseIR._cosh(x) isa SparseIR.Float64x2
 end
 
-@testitem "sinh(x)" setup=[MultiFloatSetup] begin
+@testitem "SparseIR._sinh(x)" setup=[MultiFloatSetup] begin
     for x in xx
-        @test sinh(x)≈sinh(big(x)) rtol=rtol
+        @test SparseIR._sinh(x)≈sinh(big(x)) rtol=rtol
     end
 end
 
-@testitem "cosh(x)" setup=[MultiFloatSetup] begin
+@testitem "SparseIR._cosh(x)" setup=[MultiFloatSetup] begin
     for x in xx
-        @test cosh(x)≈cosh(big(x)) rtol=rtol
+        @test SparseIR._cosh(x)≈cosh(big(x)) rtol=rtol
     end
 end
 
-@testitem "expm1(x)" setup=[MultiFloatSetup] begin
+@testitem "SparseIR._expm1(x)" setup=[MultiFloatSetup] begin
     for x in xx
-        @test expm1(x)≈expm1(big(x)) rtol=rtol
+        @test SparseIR._expm1(x)≈expm1(big(x)) rtol=rtol
     end
 end
 
 @testitem "Float64x2(NaN) sinh/cosh" setup=[MultiFloatSetup] begin
-    @test isnan(sinh(SparseIR.Float64x2(NaN)))
-    @test isnan(cosh(SparseIR.Float64x2(NaN)))
+    @test isnan(SparseIR._sinh(SparseIR.Float64x2(NaN)))
+    @test isnan(SparseIR._cosh(SparseIR.Float64x2(NaN)))
 end

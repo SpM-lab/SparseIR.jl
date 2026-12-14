@@ -32,8 +32,3 @@ end
     rule = SparseIR.piecewise(SparseIR.legendre(20), edges)
     validategauss(rule)
 end
-
-@testitem "scale" setup=[ValidateGaussFunction] begin
-    rule = SparseIR.legendre(30)
-    validategauss(SparseIR.scale(rule, 2))
-end

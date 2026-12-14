@@ -52,7 +52,7 @@ end
     for stat in (Fermionic(), Bosonic()),
         Λ in (10, 42, 10_000)
 
-        basis = FiniteTempBasis(stat, 4, Λ; sve_result=CommonTestData.sve_logistic[Λ])
+        basis = FiniteTempBasis(stat, 4, Λ / 4; sve_result=CommonTestData.sve_logistic[Λ])
         @test 0 < SparseIR.accuracy(basis) ⪅ last(SparseIR.significance(basis))
         @test isone(first(SparseIR.significance(basis)))
         @test SparseIR.accuracy(basis) ⪅ last(basis.s) / first(basis.s)
@@ -72,6 +72,8 @@ end
         @test SparseIR.choose_accuracy(1e-6, nothing) == (1.0e-6, Float64, :default)
         @test SparseIR.choose_accuracy(1e-8, nothing) ==
               (1.0e-8, SparseIR.Float64x2, :default)
+        @test SparseIR.choose_accuracy(5e-8, nothing) ==
+              (5.0e-8, SparseIR.Float64x2, :default)
 
         @test SparseIR.choose_accuracy(1e-20, nothing) ==
               (1.0e-20, SparseIR.Float64x2, :default)
@@ -88,11 +90,22 @@ than the cutoff.""") SparseIR.choose_accuracy(1e-10, Float64)
 
         @test SparseIR.choose_accuracy(1e-6, Float64) == (1.0e-6, Float64, :default)
 
+        # only the warning: the strategy does not apply to Float64x2, and eps prints short
+        @test_logs (:warn, r"below √ε with ε = 4.930380657631324e-32\.") SparseIR.SVEResult(
+            LogisticKernel(1.0); ε=1e-20, Twork=SparseIR.Float64x2)
+
         @test SparseIR.choose_accuracy(1e-6, Float64, :auto) ==
               (1.0e-6, Float64, :default)
         @test SparseIR.choose_accuracy(1e-6, Float64, :accurate) ==
               (1.0e-6, Float64, :accurate)
     end
+end
+
+@testitem "Float64x2 where Float64 segments are too narrow" begin
+    # RegularizedBoseKernel at large Λ has segments of width ~3e-9 in y: Float64 would be off
+    # by ~0.2ε near ω = 0, so the SVE is done in Float64x2 although ε ≥ 1e-7
+    k, ε = RegularizedBoseKernel(3e5), 1e-7
+    @test SparseIR.SVEResult(k; ε).s == SparseIR.SVEResult(k; ε, Twork=SparseIR.Float64x2).s
 end
 
 @testitem "truncate" begin
@@ -105,6 +118,7 @@ end
         u, s, v = SparseIR.truncate(u_, s_, v_; lmax)
         u, s, v = SparseIR.postprocess(sve, u, s, v)
         @test length(u) == length(s) == length(v)
-        @test length(s) ≤ lmax - 1
+        # strictly below the lmax-th singular value, unless there are no more than lmax
+        @test length(s) < lmax || length(s) == sum(length, s_)
     end
 end

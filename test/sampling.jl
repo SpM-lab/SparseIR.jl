@@ -178,6 +178,7 @@ end
         @test_throws DimensionMismatch evaluate(smpl, rand(100))
         @test_throws DimensionMismatch evaluate!(rand(100), smpl, rand(100))
         @test_throws DimensionMismatch fit(smpl, rand(100))
+        @test_throws "has to match al's size" fit(smpl, rand(100))
         @test_throws DimensionMismatch fit!(rand(100), smpl, rand(100))
         @test_throws DomainError SparseIR.matop!(rand(2, 3, 4), rand(5, 6), rand(7, 8, 9),
             *, 2)
@@ -200,7 +201,7 @@ end
 
 @testitem "frequency range" begin
     basis = FiniteTempBasis{Fermionic}(3, 3, 1e-6)
-    freqrange = SparseIR.frequency_range(12)
+    freqrange = FermionicFreq(-11):FermionicFreq(11)
     smpl = MatsubaraSampling(basis; sampling_points=freqrange)
     @test sampling_points(smpl) !== freqrange
     @test sampling_points(smpl) == freqrange
@@ -213,4 +214,13 @@ end
     smpl = MatsubaraSampling(basis; sampling_points=ωn)
     @test ωn == ωn_before
     @test smpl.ωn == sort(ωn_before)
+end
+
+@testitem "fit of a view; positive_only along the last dimension" begin
+    basis = FiniteTempBasis(Fermionic(), 10, 1, 1e-6)
+    gl = randn(length(basis), 2)
+    smpl = TauSampling(basis)
+    @test fit(smpl, view(evaluate(smpl, gl), :, 1)) ≈ gl[:, 1]
+    smpl₊ = MatsubaraSampling(basis; positive_only=true)
+    @test fit(smpl₊, permutedims(evaluate(smpl₊, gl)); dim=2) ≈ permutedims(gl)
 end

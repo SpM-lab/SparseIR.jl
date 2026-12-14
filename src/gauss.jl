@@ -24,7 +24,7 @@ struct Rule{T<:AbstractFloat}
         for xx in x
             a ≤ xx ≤ b || error("all x must be in [a, b], found $xx outside of [$a, $b]")
         end
-        issorted(x) || error("x must be strictly increasing")
+        issorted(x) || error("x must be sorted")
         length(x) == length(w) ||
             throw(DimensionMismatch("x and w must have the same length"))
         return new{T}(x, w, a, b, x_forward, x_backward)
@@ -43,15 +43,6 @@ function reseat(rule::Rule, a, b)
     x_forward = rule.x_forward * scaling
     x_backward = rule.x_backward * scaling
     return Rule(x, w, a, b, x_forward, x_backward)
-end
-
-"""
-    scale(rule, factor)
-
-Scale weights by `factor`.
-"""
-function scale(rule, factor)
-    Rule(rule.x, rule.w * factor, rule.a, rule.b, rule.x_forward, rule.x_backward)
 end
 
 """

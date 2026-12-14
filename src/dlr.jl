@@ -41,10 +41,11 @@ struct TauPoles{S<:Statistics,K<:AbstractKernel}
     end
 end
 
-function (tp::TauPoles)(τ::Vector{<:Real})
+(tp::TauPoles)(τ::Real) = vec(tp([τ]))
+function (tp::TauPoles)(τ::AbstractVector{<:Real})
     for τ in τ
         0 ≤ τ ≤ tp.β ||
-            throw(DomainError(τ, "τ must be in [0, β], found $τ outside of [0, $(tp.β)]]"))
+            throw(DomainError(τ, "τ must be in [0, β], found $τ outside of [0, $(tp.β)]"))
     end
 
     x = reshape(2τ ./ tp.β .- 1, (1, :))
@@ -74,10 +75,10 @@ based on the zeros of the IR basis functions on the real axis, which is a heuris
 expect that difference to matter, but please don't blame the DLR authors if we were wrong :-)
 """
 struct DiscreteLehmannRepresentation{S<:Statistics,B<:AbstractBasis{S},T<:AbstractFloat,
-    FMAT<:SVD} <: AbstractBasis{S}
+    FMAT<:SVD,U<:TauPoles{S}} <: AbstractBasis{S}
     basis  :: B
     poles  :: Vector{T}
-    u      :: TauPoles{S}
+    u      :: U
     uhat   :: MatsubaraPoles{S}
     fitmat :: Matrix{Float64}
     matrix :: FMAT
