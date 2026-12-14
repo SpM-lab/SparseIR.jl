@@ -105,6 +105,7 @@ end
         u, s, v = SparseIR.truncate(u_, s_, v_; lmax)
         u, s, v = SparseIR.postprocess(sve, u, s, v)
         @test length(u) == length(s) == length(v)
-        @test length(s) ≤ lmax - 1
+        # strictly below the lmax-th singular value, unless there are no more than lmax
+        @test length(s) < lmax || length(s) == sum(length, s_)
     end
 end

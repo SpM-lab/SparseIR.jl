@@ -239,9 +239,7 @@ symm(polys::PiecewiseLegendrePolyVector) = map(symm, polys)
 data(polys::PiecewiseLegendrePolyVector) = stack(poly.data for poly in polys)
 
 (polys::PiecewiseLegendrePolyVector)(x) = [poly(x) for poly in polys]
-function (polys::PiecewiseLegendrePolyVector)(x::AbstractArray)
-    reshape(mapreduce(polys, vcat, x; init=Float64[]), (length(polys), size(x)...))
-end
+(polys::PiecewiseLegendrePolyVector)(x::AbstractArray) = [poly(xi) for poly in polys, xi in x]
 
 # Backward compatibility
 function overlap(polys::PiecewiseLegendrePolyVector, f::F; rtol=eps(),
@@ -350,9 +348,8 @@ end
 (polyFT::PiecewiseLegendreFT)(n::Integer) = polyFT(MatsubaraFreq(n))
 (polyFT::PiecewiseLegendreFTVector)(n::Integer) = polyFT(MatsubaraFreq(n))
 (polyFT::PiecewiseLegendreFT)(n::AbstractArray) = polyFT.(n)
-function (polyFTs::PiecewiseLegendreFTVector)(n::AbstractArray)
-    reshape(mapreduce(polyFTs, vcat, n)::Vector{ComplexF64}, (length(polyFTs), size(n)...))
-end
+# all functions at once per frequency: they share the Fourier integrals of the Legendre polynomials
+(polyFTs::PiecewiseLegendreFTVector)(n::AbstractArray) = stack(polyFTs, n)::Array{ComplexF64}
 
 """
     giw(polyFT, wn)

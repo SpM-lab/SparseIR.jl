@@ -18,7 +18,7 @@ function compute_svd(A::AbstractMatrix; n_sv_hint=nothing, strategy=:default)
     end
 
     if strategy === :default
-        u, s, v = svd(A)
+        u, s, v = tsvd(A)  # only the numerical rank is kept anyway
     elseif strategy === :accurate
         u, s, v = svd(A; alg=QRIteration())
     else

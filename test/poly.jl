@@ -273,6 +273,7 @@ end
     @test size(result1) == (length(n),)
     @test size(result) == size(result_iter)
     @test result == result_iter
+    @test result[:, 2, 1] == uhat(n[2])
 end
 
 @testitem "overlap" setup=[CommonTestData] begin

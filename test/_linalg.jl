@@ -59,8 +59,10 @@ end
         n = count(≥(sqrt(eps(T)) * first(s)), s)
         @test s[1:n]≈dense.S[1:n] rtol=10eps(T)
         @test norm(U * Diagonal(s) * V' - A) ≤ 100eps(T) * norm(A)
-        @test U' * U≈I atol=1000eps(T)  # Householder: ~m·eps(T) in Frobenius norm
-        @test V' * V≈I atol=1000eps(T)
+        # Householder: ~m·eps(T); Cholesky QR (Float64x2): κ²·eps(T), bounded by MAX_CHOLESKY_QR_LOSS
+        ortho = T == Float64 ? 1000eps(T) : SparseIR._LinAlg.MAX_CHOLESKY_QR_LOSS
+        @test U' * U≈I atol=ortho
+        @test V' * V≈I atol=ortho
     end
 
     # full rank: ACA cannot stop early and the result comes from the dense tsvd
