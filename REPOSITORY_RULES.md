@@ -19,7 +19,9 @@ that contradicts this file, fix this file in the same PR.
   (`_init_sparseir_blas_backend`, called from `__init__()`), and then
   `include`s the high-level wrapper files in this order: `freq.jl`,
   `abstract.jl`, `kernel.jl`, `sve.jl`, `poly.jl`, `basis.jl`, `sampling.jl`,
-  `dlr.jl`, `basis_set.jl`, `augment.jl`.
+  `dlr.jl`, `basis_set.jl`, `augment.jl`, `warmup.jl`, and finally
+  `precompile.jl`, the `PrecompileTools` workload `@compile_workload` that
+  precompiles the sampling workflow (see "Precompilation" below).
 - High-level wrapper files under `src/` provide the user-facing, idiomatic
   Julia API on top of `C_API.jl`: e.g. `basis.jl` (`FiniteTempBasis`),
   `sampling.jl` (`TauSampling`, `MatsubaraSampling`, `evaluate`/`fit`),
@@ -103,6 +105,27 @@ that contradicts this file, fix this file in the same PR.
   override workflow above (sibling `../sparse-ir-rs` checkout + `Pkg.build`)
   before running tests; this is also what `CI_with_latest_rust_backend.yml`
   automates in CI (see below).
+
+## Precompilation
+
+- `src/precompile.jl` holds the `PrecompileTools.@compile_workload` block
+described in the source layout above. It builds a small basis of each statistics
+(`β = 10`, `ωmax = 10`, `ε = 1e-6`) and runs the default
+`TauSampling`/`MatsubaraSampling` points with `evaluate` and `fit`, with real and
+with complex coefficients, on a vector and on a matrix along `dim = 1`. Sizes do
+not matter: what the workload compiles is the Julia side of the `ccall`
+wrappers, not arithmetic.
+- `__init__()` has not run when the workload runs, so the workload calls it
+itself when `_spir_default_backend` is still null. Without it the sampling calls
+reach `libsparseir` without a BLAS backend and the C library fails with "no
+BLAS/LAPACK library loaded for dgemm_()".
+- Every method the workload reaches must be reached in the same shape as a user
+reaches it — a `Matrix` call is not covered by a `Vector` call, a complex
+coefficient is not covered by a real one. Check with
+`julia --project=. --startup-file=no --trace-compile=stderr -e 'using SparseIR; ...'`:
+a covered path prints no `precompile(Tuple{typeof(SparseIR.…)})` line.
+- The workload costs precompile time and saves first-call time; the numbers of
+a given change belong in its PR, see SpM-lab/SparseIR.jl#183.
 
 ## CI Entry Points
 

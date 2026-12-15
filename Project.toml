@@ -1,12 +1,13 @@
 name = "SparseIR"
 uuid = "4fe2279e-80f0-4adb-8463-ee114ff56b7d"
-version = "2.4.0"
+version = "2.4.1"
 authors = ["SatoshiTerasaki <terasakisatoshi.math@gmail.com>", "Samuel Badr <samuel.badr@gmail.com>", "Hiroshi Shinaoka <h.shinaoka@gmail.com>", "Markus Wallerberger <markus.wallerberger@tuwien.ac.at>"]
 
 [deps]
 CEnum = "fa961155-64e5-5f13-b03f-caf6b980ea82"
 Libdl = "8f399da3-3557-5675-b5ff-fb832c97cbdb"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+PrecompileTools = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
 QuadGK = "1fd47b50-473d-5c70-9696-f719f8f3bcdc"
 libsparseir_jll = "e5bf0e3f-5e75-5bb8-9f3f-2c07620468a3"
 
@@ -16,6 +17,7 @@ CEnum = "0.5.0, 1"
 Clang = "0.19.1, 0.19"
 Libdl = "1"
 LinearAlgebra = "1"
+PrecompileTools = "1"
 QuadGK = "2.11.2"
 StableRNGs = "1.0.3"
 julia = "1.10"
