@@ -19,6 +19,7 @@ using .C_API
 import LinearAlgebra
 using LinearAlgebra: cond
 using QuadGK: quadgk
+using PrecompileTools: @compile_workload
 
 export Fermionic, Bosonic
 export MatsubaraFreq, BosonicFreq, FermionicFreq, pioverbeta
@@ -271,5 +272,6 @@ include("dlr.jl")
 include("basis_set.jl")
 include("augment.jl")
 include("warmup.jl")
+include("precompile.jl")
 
 end # module SparseIR
