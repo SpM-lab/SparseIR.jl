@@ -5,7 +5,8 @@ using RustToolChain: cargo
 const DEV_DIR::String = joinpath(dirname(dirname(@__DIR__)), "sparse-ir-rs")
 
 # Check if the sparse-ir-rs directory exists locally; if not, do nothing.
-# If it exists, build the Rust project and copy libsparse_ir_capi.<ext> to deps/.
+# If it exists, build sparse-gf-capi and copy its library to deps/ as
+# libsparse_ir_capi.<ext>, the legacy name the local loader expects.
 if isdir(DEV_DIR)
     cd(DEV_DIR) do
         run(`$(cargo()) build --release -p sparse-gf-capi --features system-blas`)

@@ -51,8 +51,9 @@ that contradicts this file, fix this file in the same PR.
   if a sibling directory `../sparse-ir-rs` exists (i.e. checked out next to
   `SparseIR.jl`, not inside it), it runs
   `cargo build --release -p sparse-gf-capi --features system-blas` there, copies
-  `libsparse_gf_capi.<dlext>` into `deps/` as `libsparse_ir_capi.<dlext>`, and generates bindings from its
-  header into `deps/C_API.jl` by running `utils/generate_C_API.jl`.
+  `libsparse_gf_capi.<dlext>` into `deps/` as `libsparse_ir_capi.<dlext>`,
+  and generates bindings from its header into `deps/C_API.jl` by running
+  `utils/generate_C_API.jl`.
   `src/SparseIR.jl` includes `deps/C_API.jl` instead of `src/C_API.jl` when
   both files exist in `deps/`, so the `ccall` signatures always match the
   loaded library. If `../sparse-ir-rs` does not exist, `deps/build.jl` does
