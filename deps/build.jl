@@ -8,9 +8,10 @@ const DEV_DIR::String = joinpath(dirname(dirname(@__DIR__)), "sparse-ir-rs")
 # If it exists, build the Rust project and copy libsparse_ir_capi.<ext> to deps/.
 if isdir(DEV_DIR)
     cd(DEV_DIR) do
-        run(`$(cargo()) build --release --features system-blas`)
+        run(`$(cargo()) build --release -p sparse-gf-capi --features system-blas`)
     end
-    libsparseir_path = joinpath(DEV_DIR, "target", "release", "libsparse_ir_capi.$(dlext)")
+    libsparseir_path = joinpath(DEV_DIR, "target", "release", "libsparse_gf_capi.$(dlext)")
+    # Keep the filename expected by the local library loader.
     cp(libsparseir_path, joinpath(@__DIR__, "libsparse_ir_capi.$(dlext)"); force=true)
 
     cd(joinpath(dirname(@__DIR__), "utils")) do
