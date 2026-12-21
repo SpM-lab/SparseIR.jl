@@ -9,13 +9,13 @@ function print_help()
     println("Usage: julia build.jl [OPTIONS]")
     println()
     println("Options:")
-    println("  --libsparseir-dir PATH    Specify the libsparseir directory path")
+    println("  --libsparseir-dir PATH    Specify the sparse-gf-capi crate directory")
     println("  --help, -h                Show this help message")
     println()
     println("Examples:")
     println("  julia build.jl --libsparseir-dir /path/to/libsparseir")
     println()
-    println("Default: Uses ../../sparse-ir-rs/sparse-ir-capi relative to this script")
+    println("Default: Uses ../../sparse-ir-rs/sparse-gf-capi relative to this script")
 end
 
 # Parse command line arguments
@@ -38,7 +38,7 @@ end
 # Get libsparseir directory from command line or use default
 if libsparseir_dir === nothing
     # Default path
-    libsparseir_dir = normpath(joinpath(@__DIR__, "../../sparse-ir-rs/sparse-ir-capi"))
+    libsparseir_dir = normpath(joinpath(@__DIR__, "../../sparse-ir-rs/sparse-gf-capi"))
 else
     # Convert to absolute path
     libsparseir_dir = normpath(abspath(libsparseir_dir))
@@ -79,6 +79,7 @@ push!(args, "-I$include_dir")
 
 headers = [joinpath(sparseir_dir, header)
            for header in readdir(sparseir_dir) if endswith(header, ".h")]
+isempty(headers) && error("no headers found under $sparseir_dir; check the sparse-gf-capi layout")
 # there is also an experimental `detect_headers` function for auto-detecting top-level headers in the directory
 # headers = detect_headers(sparseir_dir, args)
 

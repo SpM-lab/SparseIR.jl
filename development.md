@@ -61,9 +61,9 @@ projects/
 
    This will:
    - Detect `../sparse-ir-rs` directory
-   - Build `sparse-ir-rs` with `cargo build --release --features system-blas`
-   - Copy `libsparse_ir_capi.dylib` (or `.so`/`.dll`) to `deps/`
-   - Regenerate C API bindings in `src/C_API.jl`
+   - Build `sparse-ir-rs` with `cargo build --release -p sparse-gf-capi --features system-blas`
+   - Copy `libsparse_gf_capi` into `deps/` as `libsparse_ir_capi` with the platform's shared library extension
+   - Generate local C API bindings in `deps/C_API.jl`
 
 3. **Verify the build**: Check that the local library was built:
    ```bash

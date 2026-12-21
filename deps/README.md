@@ -11,7 +11,7 @@ src/ utils/ test/ ...
 $ julia -e 'using Pkg; Pkg.build()'
 ```
 
-This process will update `src/C_API.jl` and copy the `libsparse_ir_capi.dylib` (or the appropriate shared library) to the `deps/` directory. During `Pkg.test()`, the dynamic library `deps/libsparse_ir_capi.[dylib|so]` will be linked.
+This process generates `deps/C_API.jl` and copies `libsparse_gf_capi.[dylib|so]` to `deps/libsparse_ir_capi.[dylib|so]`, the filename the local loader expects during `Pkg.test()`.
 
 If `Pkg.build()` finishes successfully but Julia still loads the artifact-provided
 library instead of `deps/libsparse_ir_capi.[dylib|so]`, the cause may be Julia's
