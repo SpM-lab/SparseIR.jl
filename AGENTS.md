@@ -6,6 +6,23 @@ SparseIR.jl is a Julia wrapper over the `libsparseir` C API built from
 imaginary time and Matsubara frequency, and the discrete Lehmann
 representation (DLR).
 
+## Authoritative Rules
+
+The authoritative rule set for this project is
+[`tensor4all-agent-rules`](https://github.com/tensor4all/tensor4all-agent-rules),
+read with:
+
+```sh
+gh api repos/tensor4all/tensor4all-agent-rules/contents/rules/index.md -H 'Accept: application/vnd.github.raw'
+```
+
+This repository's governing language rule file is `julia.md` (`rules/julia.md`
+in `spm-agent-rules`, alongside `rules/julia/index.md` in
+`tensor4all-agent-rules`). Offline (no `gh`/network), the sibling checkout path
+(`../tensor4all-agent-rules/rules/index.md`) is the only alternative source. If
+the command fails, stop and say so — do not guess a rule or fall back to a stale
+local copy silently.
+
 ## Shared Rules
 
 Read the SpM-lab shared agent rules before making changes:
