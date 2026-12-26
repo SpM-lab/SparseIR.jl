@@ -6,6 +6,27 @@ SparseIR.jl is a Julia wrapper over the `libsparseir` C API built from
 imaginary time and Matsubara frequency, and the discrete Lehmann
 representation (DLR).
 
+## Authoritative Rules
+
+The authoritative rule set for this project is
+[`tensor4all-agent-rules`](https://github.com/tensor4all/tensor4all-agent-rules),
+read with:
+
+```sh
+gh api repos/tensor4all/tensor4all-agent-rules/contents/rules/index.md -H 'Accept: application/vnd.github.raw'
+```
+
+This repository's governing language rule file is `julia.md` (`rules/julia.md`
+in `spm-agent-rules`, alongside `rules/julia/index.md` in
+`tensor4all-agent-rules`).
+
+If the command fails (for example, no `gh` or no network), read the sibling
+checkouts instead: `../tensor4all-agent-rules/rules/index.md` for the shared
+rules and `../spm-agent-rules/rules/index.md` for the SpM-lab rules, including
+the language file. Say that you used a local copy, which may be stale. If a
+rule file you need is not available from either source, stop and say so; do not
+guess a rule.
+
 ## Shared Rules
 
 Read the SpM-lab shared agent rules before making changes:
@@ -46,4 +67,6 @@ served by the Julia package server, not merely merged into General.
 
 Repository-local rules in `REPOSITORY_RULES.md` override the shared rules
 above when they are more specific. Note any such override in the pull request
-description when it affects review.
+description when it affects review. When `tensor4all-agent-rules` and
+`spm-agent-rules` disagree for this repository, the SpM-lab file wins — the
+repository's own canon wins over the shared rule set.
