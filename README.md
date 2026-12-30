@@ -161,7 +161,7 @@ computing the basis in Julia. The singular value expansion (SVE) and the
 polynomial internals of v1 are no longer accessible from Julia, and a few
 constructor signatures changed. The table maps the v1 code that no longer runs
 to its v2 replacement (`basis` is a `FiniteTempBasis`, `β = SparseIR.β(basis)`).
-See the [From v1 to v2](https://spm-lab.github.io/SparseIR.jl/dev/migration/)
+See the [From v1 to v2](https://spm-lab.github.io/SparseIR.jl/stable/migration/)
 documentation page for the same material and details on `fit_matrix`.
 
 | v1 | v2 |
