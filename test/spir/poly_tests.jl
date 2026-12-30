@@ -26,6 +26,20 @@
         @test basis.v.period == 0.0
     end
 
+    @testset "size" begin
+        @test size(basis.u, 1) == length(basis)
+        @test size(basis.u, 2) == 1
+        @test size(basis.v, 1) == length(basis)
+        @test size(basis.uhat, 1) == length(basis)
+        @test size(basis.uhat, 2) == 1
+        @test size(basis.u[1], 1) == 1
+        @test size(basis.u[1], 2) == 1
+        @test_throws BoundsError size(basis.u, 0)
+        @test_throws BoundsError size(basis.v, 0)
+        @test_throws BoundsError size(basis.uhat, 0)
+        @test_throws BoundsError size(basis.u[1], 0)
+    end
+
     @testset "overlap" begin
         using LinearAlgebra: I
         @test isapprox(SparseIR.overlap(basis.u[1], basis.u[1], 0.0, β), 1.0, atol=1e-12)

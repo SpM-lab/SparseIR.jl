@@ -57,6 +57,12 @@
             out = zeros(length(bf))
             fit!(out, smpl, evaluate(smpl, gl)) === out && maximum(abs, out - gl) <= 1e-10
         end,
+        :fit_matrix => () -> begin
+            smpl = TauSampling(bf)
+            A = fit_matrix(smpl)
+            size(A) == (length(bf), npoints(smpl)) &&
+                maximum(abs, A * evaluate(smpl, gl) - gl) <= 1e-10
+        end,
         :sampling_points => () -> issorted(sampling_points(TauSampling(bf))),
         :npoints => () -> npoints(TauSampling(bf)) ==
                           length(sampling_points(TauSampling(bf))),

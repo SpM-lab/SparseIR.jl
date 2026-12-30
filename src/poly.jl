@@ -27,6 +27,10 @@ mutable struct PiecewiseLegendrePoly
 end
 
 Base.size(polys::PiecewiseLegendrePoly) = ()
+function Base.size(poly::PiecewiseLegendrePoly, d::Integer)
+    d >= 1 || throw(BoundsError(poly, d))
+    return 1
+end
 Base.length(::PiecewiseLegendrePoly) = 1
 
 """
@@ -60,6 +64,10 @@ function Base.size(ptr::Ptr{spir_funcs})
 end
 
 Base.size(polys::PiecewiseLegendrePolyVector) = (length(polys),)
+function Base.size(polys::PiecewiseLegendrePolyVector, d::Integer)
+    d >= 1 || throw(BoundsError(polys, d))
+    return d == 1 ? length(polys) : 1
+end
 
 """
     PiecewiseLegendreFTVector
@@ -194,6 +202,10 @@ function (poly::PiecewiseLegendreFT)(x::AbstractVector)
 end
 
 Base.size(polys::PiecewiseLegendreFTVector) = (length(polys),)
+function Base.size(polys::PiecewiseLegendreFTVector, d::Integer)
+    d >= 1 || throw(BoundsError(polys, d))
+    return d == 1 ? length(polys) : 1
+end
 Base.length(polys::PiecewiseLegendreFTVector) = length(polys.ptr)
 Base.firstindex(::PiecewiseLegendreFTVector) = 1
 Base.lastindex(polys::PiecewiseLegendreFTVector) = length(polys)

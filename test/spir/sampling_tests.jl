@@ -177,3 +177,60 @@
         @test sort(points) == sort(-points)
     end
 end
+
+@testitem "fit_matrix" tags=[:julia, :spir] setup=[SIRTestSetup] begin
+    using Test
+    using Random
+    using SparseIR
+    using LinearAlgebra: I
+
+    β, ωmax, ε = 10.0, 4.0, 1e-10
+    @testset "TauSampling with stat = $stat" for stat in (Bosonic(), Fermionic())
+        basis = get_basis(stat, β, ωmax, ε)
+        smpl = TauSampling(basis)
+        n = npoints(smpl)
+        Id = Matrix{ComplexF64}(I, n, n)
+        A = fit_matrix(smpl)
+        @test size(A) == (length(basis), n)
+        @test eltype(A) == Float64
+        @test A * real(Id) ≈ fit(smpl, real(Id); dim=1)
+        @test A * (im * Id) ≈ fit(smpl, im * Id; dim=1)
+        Random.seed!(187)
+        y = randn(ComplexF64, n)
+        yr = randn(n)
+        @test fit(smpl, y) ≈ A * y
+        @test fit(smpl, yr) ≈ A * yr
+        @test fit(smpl, im * yr) ≈ A * (im * yr)
+    end
+
+    @testset "MatsubaraSampling positive_only = $positive_only with stat = $stat" for stat in (
+            Bosonic(), Fermionic()),
+        positive_only in (false, true)
+
+        basis = get_basis(stat, β, ωmax, ε)
+        smpl = MatsubaraSampling(basis; positive_only)
+        n = npoints(smpl)
+        Id = Matrix{ComplexF64}(I, n, n)
+        A = fit_matrix(smpl)
+        Random.seed!(187)
+        y = randn(ComplexF64, n)
+        yr = randn(n)
+        if positive_only
+            @test size(A) == (length(basis), 2n)
+            @test eltype(A) == Float64
+            @test A[:, 1:n] ≈ real.(fit(smpl, real(Id); dim=1))
+            @test A[:, (n + 1):2n] ≈ real.(fit(smpl, im * Id; dim=1))
+            @test fit(smpl, y) ≈ A[:, 1:n] * real(y) + A[:, (n + 1):2n] * imag(y)
+            @test fit(smpl, yr) ≈ A[:, 1:n] * yr
+            @test fit(smpl, im * yr) ≈ A[:, (n + 1):2n] * yr
+        else
+            @test size(A) == (length(basis), n)
+            @test eltype(A) == ComplexF64
+            @test A * real(Id) ≈ fit(smpl, real(Id); dim=1)
+            @test A * (im * Id) ≈ fit(smpl, im * Id; dim=1)
+            @test fit(smpl, y) ≈ A * y
+            @test fit(smpl, yr) ≈ A * yr
+            @test fit(smpl, im * yr) ≈ A * (im * yr)
+        end
+    end
+end
