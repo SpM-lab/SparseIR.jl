@@ -16,6 +16,7 @@ SparseIR.β(basis)`, and `sampling` is a `TauSampling` or `MatsubaraSampling`.
 | `basis.accuracy` (field) | `SparseIR.accuracy(basis)` |
 | `sampling.matrix` | `SparseIR.eval_matrix(TauSampling, basis, sampling_points(sampling))` for a `TauSampling`, and `SparseIR.eval_matrix(MatsubaraSampling, basis, sampling_points(sampling))` for a `MatsubaraSampling` |
 | `sampling.matrix_svd` | `fit_matrix(sampling)` returns the (pseudo-)inverse of the evaluation matrix, not its SVD; for the conditioning of the sampling problem use `cond(sampling)` (see below) |
+| `dlr.matrix`, `dlr.fitmat` (fields of `DiscreteLehmannRepresentation`) | removed; use `from_IR(dlr, gl)` and `to_IR(dlr, g_dlr)` |
 | `TauSampling(basis).τ` | `TauSampling(basis).tau` or `sampling_points(sampling)` |
 
 ## Removed functions, keywords and types
@@ -31,6 +32,7 @@ SparseIR.β(basis)`, and `sampling` is a `TauSampling` or `MatsubaraSampling`.
 | `SparseIR.default_sampling_points(basis.sve_result.u, L)` | the same expression with `basis[1:L]` (for `L ≤ length(basis)`), or a basis of size `L` built with `max_size=L` and a smaller `ε` |
 | `SparseIR.default_sampling_points(basis.sve_result.v, L)` | `default_omega_sampling_points(b) ./ SparseIR.ωmax(b)` with a basis `b` of size `L` |
 | `SparseIR.default_matsubara_sampling_points(basis.uhat_full, L; positive_only)` | `SparseIR.default_matsubara_sampling_points(basis[1:L]; positive_only)` (for `L ≤ length(basis)`) |
+| `fence` keyword of `default_matsubara_sampling_points` | removed; libsparseir chooses the default Matsubara sampling points |
 | `SparseIR.roots`, `SparseIR.sign_changes`, `SparseIR.find_extrema` | removed; the default sampling points are computed by libsparseir |
 | `factorize` keyword of `TauSampling`/`MatsubaraSampling` | removed |
 | `SparseIR.TauSampling64` | `SparseIR.TauSampling64F` (fermions) or `SparseIR.TauSampling64B` (bosons) |
@@ -56,6 +58,14 @@ fit(sampling, y; dim=1) ≈ A[:, 1:n] * real(y) + A[:, n+1:2n] * imag(y)
 
 The real-data map alone is `A[:, 1:n]`, which equals the manual workaround
 `real(fit(sampling, Matrix{ComplexF64}(LinearAlgebra.I, n, n); dim=1))`.
+
+## Conditioning
+
+`cond(sampling)` returns the condition number of the sampling problem. `cond`
+comes from `LinearAlgebra` (SparseIR extends it but does not export it), so
+import it with `using LinearAlgebra: cond`. For `MatsubaraSampling` with
+`positive_only = true`, it returns the condition number of the real
+least-squares matrix `[Re A; Im A]`, not that of the complex matrix `A`.
 
 ## Other behavior changes
 
