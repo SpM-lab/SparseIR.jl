@@ -201,6 +201,12 @@ function (poly::PiecewiseLegendreFT)(x::AbstractVector)
     return ComplexF64[poly(n) for n in ns]
 end
 
+Base.size(poly::PiecewiseLegendreFT) = ()
+function Base.size(poly::PiecewiseLegendreFT, d::Integer)
+    d >= 1 || throw(BoundsError(poly, d))
+    return 1
+end
+
 Base.size(polys::PiecewiseLegendreFTVector) = (length(polys),)
 function Base.size(polys::PiecewiseLegendreFTVector, d::Integer)
     d >= 1 || throw(BoundsError(polys, d))

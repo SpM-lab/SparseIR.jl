@@ -12,14 +12,18 @@ SparseIR.β(basis)`, and `sampling` is a `TauSampling` or `MatsubaraSampling`.
 |----|----|
 | `basis.sve_result.u`, `basis.sve_result.v` | not available: an `SVEResult` holds only the singular values `s`. Use `basis.u` and `basis.v` (functions of `τ` and `ω`) |
 | `basis.uhat_full` | removed; use `basis.uhat`, or `SparseIR.default_matsubara_sampling_points(basis; positive_only)` |
+| `basis.β` | `SparseIR.β(basis)` |
 | `basis.accuracy` (field) | `SparseIR.accuracy(basis)` |
-| `sampling.matrix_svd` | `fit_matrix(sampling)` (see below) |
+| `sampling.matrix` | `SparseIR.eval_matrix(TauSampling, basis, sampling_points(sampling))` for a `TauSampling`, and `SparseIR.eval_matrix(MatsubaraSampling, basis, sampling_points(sampling))` for a `MatsubaraSampling` |
+| `sampling.matrix_svd` | `fit_matrix(sampling)` returns the (pseudo-)inverse of the evaluation matrix, not its SVD; for the conditioning of the sampling problem use `cond(sampling)` (see below) |
 | `TauSampling(basis).τ` | `TauSampling(basis).tau` or `sampling_points(sampling)` |
 
 ## Removed functions, keywords and types
 
 | v1 | v2 |
 |----|----|
+| `FiniteTempBasis{S}(β, ωmax)`, `FiniteTempBasis(S(), β, ωmax)` (`ε` optional) | `FiniteTempBasis{S}(β, ωmax, ε)`: `ε` is required |
+| `SparseIR.finite_temp_bases(β, ωmax)` | `SparseIR.finite_temp_bases(β, ωmax, ε)`: `ε` is required |
 | `SVEResult(kernel; ε)` | `SparseIR.SVEResult(kernel, ε)` |
 | `SVEResult(kernel; Twork=Float64x2)` | `SparseIR.SVEResult(kernel, ε; Twork=SparseIR.SPIR_TWORK_FLOAT64X2)` |
 | `SparseIR.sve_result(basis)`, `SparseIR.kernel(basis)` | the fields `basis.sve_result`, `basis.kernel` |

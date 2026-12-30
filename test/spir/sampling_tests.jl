@@ -182,7 +182,7 @@ end
     using Test
     using Random
     using SparseIR
-    using LinearAlgebra: I
+    using LinearAlgebra: I, pinv
 
     β, ωmax, ε = 10.0, 4.0, 1e-10
     @testset "TauSampling with stat = $stat" for stat in (Bosonic(), Fermionic())
@@ -201,6 +201,8 @@ end
         @test fit(smpl, y) ≈ A * y
         @test fit(smpl, yr) ≈ A * yr
         @test fit(smpl, im * yr) ≈ A * (im * yr)
+        E = SparseIR.eval_matrix(TauSampling, basis, sampling_points(smpl))
+        @test A ≈ pinv(E)
     end
 
     @testset "MatsubaraSampling positive_only = $positive_only with stat = $stat" for stat in (
@@ -223,6 +225,8 @@ end
             @test fit(smpl, y) ≈ A[:, 1:n] * real(y) + A[:, (n + 1):2n] * imag(y)
             @test fit(smpl, yr) ≈ A[:, 1:n] * yr
             @test fit(smpl, im * yr) ≈ A[:, (n + 1):2n] * yr
+            E = SparseIR.eval_matrix(MatsubaraSampling, basis, sampling_points(smpl))
+            @test A ≈ pinv(vcat(real(E), imag(E)))
         else
             @test size(A) == (length(basis), n)
             @test eltype(A) == ComplexF64
@@ -231,6 +235,29 @@ end
             @test fit(smpl, y) ≈ A * y
             @test fit(smpl, yr) ≈ A * yr
             @test fit(smpl, im * yr) ≈ A * (im * yr)
+            E = SparseIR.eval_matrix(MatsubaraSampling, basis, sampling_points(smpl))
+            @test A ≈ pinv(E)
+        end
+    end
+
+    @testset "unsorted sampling_points, positive_only = $positive_only" for positive_only in (
+            false, true)
+        basis = get_basis(Fermionic(), β, ωmax, ε)
+        points = SparseIR.default_matsubara_sampling_points(basis; positive_only)
+        unsorted = reverse(points)
+        smpl = MatsubaraSampling(basis; positive_only, sampling_points=unsorted)
+        @test Int.(sampling_points(smpl)) == Int.(unsorted)
+        n = npoints(smpl)
+        A = fit_matrix(smpl)
+        E = SparseIR.eval_matrix(MatsubaraSampling, basis, sampling_points(smpl))
+        Random.seed!(187)
+        y = randn(ComplexF64, n)
+        if positive_only
+            @test A ≈ pinv(vcat(real(E), imag(E)))
+            @test fit(smpl, y) ≈ A[:, 1:n] * real(y) + A[:, (n + 1):2n] * imag(y)
+        else
+            @test A ≈ pinv(E)
+            @test fit(smpl, y) ≈ A * y
         end
     end
 end

@@ -34,10 +34,14 @@
         @test size(basis.uhat, 2) == 1
         @test size(basis.u[1], 1) == 1
         @test size(basis.u[1], 2) == 1
+        @test size(basis.uhat[1]) == ()
+        @test size(basis.uhat[1], 1) == 1
+        @test size(basis.uhat[1], 2) == 1
         @test_throws BoundsError size(basis.u, 0)
         @test_throws BoundsError size(basis.v, 0)
         @test_throws BoundsError size(basis.uhat, 0)
         @test_throws BoundsError size(basis.u[1], 0)
+        @test_throws BoundsError size(basis.uhat[1], 0)
     end
 
     @testset "overlap" begin
