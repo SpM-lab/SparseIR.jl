@@ -32,6 +32,7 @@ Everything on `main` since v2.4.0, including the 2.4.1 and 2.4.2 changes.
 
 ### Changed
 
+- The CI workflow now also runs on `v*` tags so the documentation of a release is deployed and `stable` moves.
 - Local development builds now compile the `sparse-gf-capi` crate
   (`cargo build --release -p sparse-gf-capi --features system-blas`) after the
   Rust C API crate rename, and `utils/generate_C_API.jl` follows the new
