@@ -130,8 +130,9 @@ a given change belong in its PR, see SpM-lab/SparseIR.jl#183.
 
 ## CI Entry Points
 
-- `.github/workflows/CI.yml` — the main CI workflow. Runs on push/PR to
-  `main`/`develop_v2xx`, weekly on a schedule, and on manual dispatch. Matrix:
+- `.github/workflows/CI.yml` — the main CI workflow. Runs on pushes to `main`
+  and on tags `v*`, on PRs to `main`/`develop_v2xx`, weekly on a schedule, and
+  on manual dispatch. Matrix:
   Julia `lts` and `1` on `ubuntu-latest`/x64 and `macOS-latest`/arm64, plus
   Julia `1` on `macos-15-intel`/x64 for Intel macOS (#138; `PkgAdd.yml` has
   the same extra entry) (Windows is commented out — "libsparseir is not yet
