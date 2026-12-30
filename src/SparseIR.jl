@@ -30,7 +30,7 @@ export LogisticKernel, RegularizedBoseKernel
 export iscentrosymmetric
 export AugmentedBasis, TauConst, TauLinear, MatsubaraConst
 export TauSampling, MatsubaraSampling, evaluate, fit, evaluate!, fit!,
-       sampling_points, npoints
+       fit_matrix, sampling_points, npoints
 export from_IR, to_IR, npoles, get_poles, default_omega_sampling_points
 export warmup
 

@@ -375,6 +375,55 @@ function fit!(output::AbstractArray, sampling::Union{TauSampling,MatsubaraSampli
     return _fit!(output, sampling, al, dim)
 end
 
+"""
+    fit_matrix(sampling::Union{TauSampling,MatsubaraSampling})
+
+Return the matrix of the linear map that [`fit`](@ref) applies to values at the
+sampling points.
+
+For `TauSampling` and for `MatsubaraSampling` with `positive_only = false`, the
+fit is linear over the complex numbers (the matrix is real for `TauSampling`,
+whose basis functions are real, and complex for `MatsubaraSampling`). The
+returned matrix `A` has size `(length(sampling.basis), npoints(sampling))`, and
+for values `y` at the sampling points,
+
+    fit(sampling, y; dim=1) ≈ A * y
+
+for both real and complex `y`. It agrees with `fit` applied to the unit
+vectors, e.g.
+
+    n = npoints(sampling)
+    A = fit(sampling, Matrix{ComplexF64}(LinearAlgebra.I, n, n); dim=1)
+
+For `MatsubaraSampling` with `positive_only = true`, the fit is only
+real-linear: the non-negative sampling frequencies hold two real values each,
+and `fit` solves the real least-squares problem for real coefficients. The
+returned matrix is real with size `(length(sampling.basis), 2n)`, where
+`n = npoints(sampling)`: the first `n` columns map the real part of the data and
+the last `n` columns map the imaginary part,
+
+    fit(sampling, y; dim=1) ≈ A[:, 1:n] * real(y) + A[:, n+1:2n] * imag(y)
+
+so real and imaginary data have separate matrices. The real-data map alone is
+`A[:, 1:n]`, which equals `real(fit(sampling, Matrix{ComplexF64}(LinearAlgebra.I, n, n); dim=1))`;
+the imaginary-data map is `A[:, n+1:2n]`.
+"""
+function fit_matrix(sampling::TauSampling)
+    n = npoints(sampling)
+    return fit(sampling, Matrix{Float64}(LinearAlgebra.I, n, n); dim=1)
+end
+
+function fit_matrix(sampling::MatsubaraSampling)
+    n = npoints(sampling)
+    Id = Matrix{ComplexF64}(LinearAlgebra.I, n, n)
+    if sampling.positive_only
+        real_map = real.(fit(sampling, Id; dim=1))
+        imag_map = real.(fit(sampling, im .* Id; dim=1))
+        return hcat(real_map, imag_map)
+    end
+    return fit(sampling, Id; dim=1)
+end
+
 _as_fit_input(::TauSampling, al) = _as_input_array(al, "values at the sampling points")
 function _as_fit_input(::MatsubaraSampling, al::AbstractArray{<:Any,N}) where {N}
     # Only the complex C entry point exists; real data is a special case of it.

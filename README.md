@@ -161,11 +161,16 @@ computing the basis in Julia. The singular value expansion (SVE) and the
 polynomial internals of v1 are no longer accessible from Julia, and a few
 constructor signatures changed. The table maps the v1 code that no longer runs
 to its v2 replacement (`basis` is a `FiniteTempBasis`, `β = SparseIR.β(basis)`).
+See the [From v1 to v2](https://spm-lab.github.io/SparseIR.jl/stable/migration/)
+documentation page for the same material and details on `fit_matrix`.
 
 | v1 | v2 |
 |----|----|
 | `FiniteTempBasis{S}(β, ωmax)`, `FiniteTempBasis(S(), β, ωmax)` (`ε` optional) | `FiniteTempBasis{S}(β, ωmax, ε)`: `ε` is required |
 | `finite_temp_bases(β, ωmax)` | `finite_temp_bases(β, ωmax, ε)` |
+| `basis.β` | `SparseIR.β(basis)` |
+| `sampling.matrix` | `SparseIR.eval_matrix(TauSampling, basis, sampling_points(smpl))` or `SparseIR.eval_matrix(MatsubaraSampling, basis, sampling_points(smpl))` |
+| `sampling.matrix_svd` | `fit_matrix(sampling)` (the pseudo-inverse of the evaluation matrix; use `cond(sampling)` for the conditioning) |
 | `SVEResult(kernel; ε)` | `SparseIR.SVEResult(kernel, ε)` |
 | `SVEResult(kernel; Twork=Float64x2)` | `SparseIR.SVEResult(kernel, ε; Twork=SparseIR.SPIR_TWORK_FLOAT64X2)` |
 | `basis.sve_result.u`, `basis.sve_result.v` | not available; an `SVEResult` holds only the singular values `s`. Use `basis.u`, `basis.v` (in `τ` and `ω`) |
